@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SitWise · Setup</title>
+    <link rel="icon" href="/icons/icon32.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="setup">
+      <div class="row hero">
+        <img src="/icons/icon128.png" width="56" height="56" alt="" />
+        <div>
+          <h1>Welcome to SitWise</h1>
+          <div class="muted">A quiet desk companion that turns everyday posture into a living garden.</div>
+        </div>
+      </div>
+
+      <section class="card mint">
+        <h3 class="row"><span class="i lg" data-icon="owl"></span> Hoo! I'm Hugo</h3>
+        <p>
+          I watch your posture with your webcam and help your plant grow while you sit comfortably upright.
+          <strong>Everything happens on this computer.</strong> No video is recorded or uploaded, ever.
+        </p>
+        <p class="muted">Chrome needs your OK once before the side panel can use the camera.</p>
+        <button id="grant" class="btn go"><span class="i sm" data-icon="camera"></span>Allow camera</button>
+        <p id="status" class="status-line" aria-live="polite"></p>
+      </section>
+
+      <section class="card">
+        <h3>Next steps</h3>
+        <ol>
+          <li>Click the SitWise icon in the toolbar (pin it from the Extensions menu) to open the side panel.</li>
+          <li>Press <strong>Start Camera</strong>, settle into a comfortable upright pose, then <strong>Calibrate Baseline</strong>.</li>
+          <li>Keep the camera in one spot. If you move the screen or chair, recalibrate.</li>
+        </ol>
+      </section>
+
+      <p class="muted">
+        SitWise is for everyday desk awareness only. It is not a medical device and does not give medical advice.
+      </p>
+    </main>
+    <script type="module" src="./setup.ts"></script>
+  </body>
+</html>
