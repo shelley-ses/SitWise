@@ -9,6 +9,7 @@ import type { DriftReading } from "./drift.ts";
 import type { Landmark, RawPose } from "./metrics.ts";
 import type { PageMessage } from "./nudge.ts";
 import type { CameraError } from "./camera.ts";
+import type { GameAction, GameEvent } from "./economy.ts";
 import type { AppState, StateAdd, StatePatch } from "./state.ts";
 
 export const LIVE_PORT = "sitwise-live";
@@ -20,6 +21,8 @@ export type BgMessage =
   | { to: "bg"; type: "state:patch"; patch: StatePatch }
   | { to: "bg"; type: "state:add"; add: StateAdd }
   | { to: "bg"; type: "state:reset" }
+  /** A player action (water, sprint, check-in…). The worker applies it and broadcasts `game:events`. */
+  | { to: "bg"; type: "game"; action: GameAction }
   | { to: "bg"; type: "engine:start" }
   | { to: "bg"; type: "engine:stop" }
   | { to: "bg"; type: "engine:status" }
@@ -36,7 +39,9 @@ export type EngineMessage =
 /** Broadcast by the service worker to every open context. */
 export type Broadcast =
   | { to: "all"; type: "state:changed"; state: AppState }
-  | { to: "all"; type: "engine:stopped" };
+  | { to: "all"; type: "engine:stopped" }
+  /** What just happened in the garden, so Hugo can react. Sent right after the matching `state:changed`. */
+  | { to: "all"; type: "game:events"; events: GameEvent[] };
 
 /** `detail` is the underlying error, for the console and the notice line, so a failure is never a mystery. */
 export type StartResult = { ok: true } | { ok: false; kind: CameraError; detail?: string };

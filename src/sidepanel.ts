@@ -8,8 +8,12 @@ import { FEATURES, features, train } from "./core/learn.ts";
 import { averagePose, LM, measureHeadOnly, relative, relativeHeadOnly, type Baseline, type Landmark, type RawPose } from "./core/metrics.ts";
 import { openCamera } from "./core/camera.ts";
 import { applyPatch, defaultState, type AppState, type StatePatch } from "./core/state.ts";
-import { faceHtml, Hugo, LINES, replay } from "./ui/hugo.ts";
+import type { GameAction, GameEvent } from "./core/economy.ts";
+import { faceHtml, gameLine, Hugo, LINES, replay } from "./ui/hugo.ts";
 import { hydrateIcons, icon } from "./ui/icons.ts";
+import { mountPlantCard } from "./ui/plant-card.ts";
+import { mountSprintCard } from "./ui/sprint-card.ts";
+import { mountStreakCard } from "./ui/streak-card.ts";
 
 hydrateIcons();
 
@@ -82,11 +86,42 @@ function patchState(patch: StatePatch) {
   void send({ to: "bg", type: "state:patch", patch });
 }
 
+// ---------- Garden (Home cards) ----------
+/** Player actions go to the service worker, which applies the rules and broadcasts the result. */
+const act = (action: GameAction) => void send({ to: "bg", type: "game", action });
+const plantCard = mountPlantCard(act);
+const sprintCard = mountSprintCard(act, () => void send({ to: "bg", type: "state:get" })); // any message settles a due sprint
+const streakCard = mountStreakCard(act);
+
+/** A little "+1" that floats off a header counter. */
+function floatOn(counter: HTMLElement, text: string) {
+  const f = document.createElement("span");
+  f.className = "float";
+  f.textContent = text;
+  counter.parentElement!.append(f);
+  setTimeout(() => f.remove(), 1200);
+}
+
+function onGameEvents(events: GameEvent[]) {
+  for (const e of events) {
+    if (e.type === "drops-earned") floatOn(els.drops, `+${e.n}`);
+    else if (e.type === "watered") plantCard.watered();
+    else if (e.type === "sprint-done") sprintCard.done();
+    else if (e.type === "checked-in") streakCard.lit();
+  }
+  const line = gameLine(events);
+  if (!line) return;
+  hugo.say(line.text, line.mood);
+  if (line.mood === "cheer") replay($("#hugo-face"), "wiggle");
+}
+
 chrome.runtime.onMessage.addListener((msg: Broadcast) => {
   if (msg?.to !== "all") return;
   if (msg.type === "state:changed") {
     state = msg.state;
     renderAll();
+  } else if (msg.type === "game:events") {
+    onGameEvents(msg.events);
   } else if (msg.type === "engine:stopped" && live) {
     goOffline();
     hugo.say("The camera stopped. Press Start Camera when you're ready.", "sleepy");
@@ -272,6 +307,8 @@ function onFrame(f: FrameMessage) {
   }
 
   renderReading(f.reading);
+  const st = f.reading.status;
+  plantCard.setPosture(st === "aligned" || st === "drifting" || st === "slouching" ? st : "idle");
   reactToStatus(f.reading);
 }
 
@@ -433,6 +470,7 @@ function goOffline() {
   renderReading({ status: "no-pose", rel: null, reasons: [], graceLeftMs: 0, filteredLean: false });
   delete els.stage.dataset.status;
   lastStatus = "no-pose";
+  plantCard.setPosture("idle");
 }
 
 async function stopCamera() {
@@ -575,6 +613,9 @@ navigator.permissions
 
 function renderAll() {
   renderHeader();
+  plantCard.render(state);
+  sprintCard.render(state);
+  streakCard.render(state);
   renderSettings();
   renderInsights();
 }

@@ -3,9 +3,11 @@
 //  - owns AppState: the only context that writes chrome.storage.local
 //  - creates and closes the offscreen engine, which keeps tracking while the side panel is closed
 //  - shows Hugo's bubble on the active tab when the engine asks
+//  - runs the garden economy (core/economy.ts): Drops from aligned time, player actions, the sprint timer
 
 import type { BgMessage, Broadcast, EngineMessage, StartResult } from "./core/messages.ts";
 import type { PageMessage } from "./core/nudge.ts";
+import { act, dayKey, earnFromAligned, settleSprint, type GameEvent, type Outcome } from "./core/economy.ts";
 import { applyAdd, applyPatch, defaultState, readStored, writeStored, type AppState } from "./core/state.ts";
 
 const OFFSCREEN_URL = "offscreen.html";
@@ -22,6 +24,7 @@ chrome.runtime.onInstalled.addListener((details) => {
 chrome.runtime.onStartup.addListener(() => {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(console.error);
   void setBadge(false);
+  void settle(); // a sprint that ended while the browser was closed still pays out
 });
 
 // ---------- State (single writer) ----------
@@ -40,13 +43,42 @@ function broadcast(msg: Broadcast) {
   chrome.runtime.sendMessage(msg).catch(() => {}); // fine if no panel or engine is open
 }
 
-async function commit(next: AppState, immediate = false) {
+async function commit(next: AppState, immediate = false, events: GameEvent[] = []) {
+  const prevEnds = state?.sprint.endsAt;
   state = next;
   broadcast({ to: "all", type: "state:changed", state: next });
+  if (events.length) broadcast({ to: "all", type: "game:events", events });
+  if (next.sprint.endsAt !== prevEnds) await syncSprintAlarm(next);
   clearTimeout(saveTimer);
   if (immediate) await writeStored(next);
   else saveTimer = setTimeout(() => void writeStored(state!), 500);
 }
+
+// ---------- Garden economy ----------
+const SPRINT_ALARM = "sitwise-sprint";
+
+/** The sprint ends on time even with the side panel closed: an alarm wakes the worker. */
+async function syncSprintAlarm(s: AppState) {
+  if (s.sprint.endsAt === null) await chrome.alarms.clear(SPRINT_ALARM);
+  else await chrome.alarms.create(SPRINT_ALARM, { when: Math.max(Date.now() + 1000, s.sprint.endsAt) });
+}
+
+/** Commits an economy outcome. Important moments (a sprint finishing, a plant grown) are saved right away. */
+async function commitOutcome(o: Outcome) {
+  const important = o.events.some((e) => e.type !== "drops-earned" && e.type !== "denied");
+  await commit(o.state, important, o.events);
+}
+
+/** Finishes an overdue sprint (the browser was closed, or the alarm fired while the worker slept). */
+async function settle() {
+  const s = await getState();
+  const o = settleSprint(s, Date.now());
+  if (o.events.length) await commitOutcome(o);
+}
+
+chrome.alarms.onAlarm.addListener((a) => {
+  if (a.name === SPRINT_ALARM) void settle();
+});
 
 // ---------- Offscreen engine ----------
 let creating: Promise<void> | null = null;
@@ -194,6 +226,7 @@ chrome.notifications.onClicked.addListener((id) => {
 
 // ---------- Messages ----------
 async function handle(msg: BgMessage): Promise<unknown> {
+  await settle();
   switch (msg.type) {
     case "open-setup":
       await chrome.tabs.create({ url: chrome.runtime.getURL("setup.html") });
@@ -205,12 +238,20 @@ async function handle(msg: BgMessage): Promise<unknown> {
       await commit(applyPatch(await getState(), msg.patch), immediate);
       return state;
     }
-    case "state:add":
-      await commit(applyAdd(await getState(), msg.add));
+    case "state:add": {
+      // Aligned time also fills the Drop jar, whether or not the side panel is open.
+      const o = earnFromAligned(applyAdd(await getState(), msg.add), msg.add.stats?.alignedMs ?? 0);
+      await commit(o.state, false, o.events);
       return;
+    }
     case "state:reset":
       await commit(defaultState(), true);
       return state;
+    case "game": {
+      const o = act(await getState(), msg.action, Date.now(), dayKey(new Date()));
+      await commitOutcome(o);
+      return o.events;
+    }
     case "engine:start":
       return startEngine();
     case "engine:stop":

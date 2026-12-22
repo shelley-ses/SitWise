@@ -1,6 +1,7 @@
 // Hugo the owl: his portrait (which moves with his mood), and a speech bubble that doesn't nag.
 
 import type { Reason } from "../core/metrics.ts";
+import { CHECKIN_ACORNS, PLANTS, type DenyReason, type GameEvent } from "../core/economy.ts";
 
 export type Mood = "happy" | "calm" | "concerned" | "sleepy" | "cheer";
 
@@ -38,6 +39,59 @@ export const LINES = {
 };
 
 export const pick = <T>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
+
+const DENIED: Record<DenyReason, string | null> = {
+  "no-drops": "No Drops yet. Sit comfy for a minute and one will appear.",
+  "plant-grown": "This one's fully grown. New plants open in the Garden.",
+  locked: "That plant is still locked.",
+  "already-unlocked": null,
+  "need-acorns": "Not quite enough Acorns yet. Sprints and check-ins earn them.",
+  "sprint-running": "A sprint is running. Reset it first if you want to change it.",
+  "checked-in": "We already checked in today. See you tomorrow!",
+};
+
+/** What Hugo says about a batch of garden events, the most exciting one first. Null = nothing worth a word. */
+export function gameLine(events: GameEvent[]): { text: string; mood: Mood } | null {
+  const find = <T extends GameEvent["type"]>(t: T) => events.find((e): e is Extract<GameEvent, { type: T }> => e.type === t);
+  const level = find("level-up");
+  const lv = level ? ` And you reached level ${level.level}: +${level.acorns} Acorns!` : "";
+
+  const grown = find("plant-grown");
+  if (grown) {
+    const next = grown.next ? ` On to ${PLANTS[grown.next].name}.` : " A new plant awaits in the Garden.";
+    return { text: `${PLANTS[grown.plant].name} is fully grown! +${grown.acorns} Acorns.${next}${lv}`, mood: "cheer" };
+  }
+  const done = find("sprint-done");
+  if (done) {
+    const r = done.result;
+    const comfy = r.alignedPct === null ? "" : r.alignedPct >= 0.7 ? ` Comfy ${Math.round(r.alignedPct * 100)}% of it, nice!` : "";
+    return { text: `Sprint done! ${r.minutes} min of ${r.label}. +${r.drops} Drops, +${r.acorns} Acorns.${comfy}${lv}`, mood: "cheer" };
+  }
+  const ci = find("checked-in");
+  if (ci) {
+    const head = ci.count === 1 ? "Checked in! That's day one." : `Day ${ci.count} in a row!${ci.best ? " A new best." : ""}`;
+    const bonus = ci.acorns > CHECKIN_ACORNS ? ` A whole week together: +${ci.acorns} Acorns!` : ` +${ci.acorns} Acorns.`;
+    return { text: head + bonus + lv, mood: "cheer" };
+  }
+  const watered = find("watered");
+  if (watered) {
+    const name = PLANTS[watered.plant].name;
+    const pct = Math.floor(watered.growth);
+    return { text: pick([`Glug glug. ${name} is ${pct}% grown.`, `${name} drank it right up. ${pct}% grown.`]) + lv, mood: "happy" };
+  }
+  if (level) return { text: `Level ${level.level}! Here are ${level.acorns} Acorns.`, mood: "cheer" };
+
+  const started = find("sprint-started");
+  if (started) return { text: `${started.label} sprint, ${started.minutes} min. I'll keep you company.`, mood: "happy" };
+  if (find("sprint-reset")) return { text: "Sprint reset. Start a fresh one whenever you like.", mood: "calm" };
+  const unlocked = find("unlocked");
+  if (unlocked) return { text: `${PLANTS[unlocked.plant].name} is yours! Let's grow it together.`, mood: "cheer" };
+  const selected = find("selected");
+  if (selected) return { text: `${PLANTS[selected.plant].name} it is.`, mood: "happy" };
+  const denied = find("denied");
+  if (denied && DENIED[denied.reason]) return { text: DENIED[denied.reason]!, mood: "calm" };
+  return null;
+}
 
 export class Hugo {
   private lastSaid = 0;

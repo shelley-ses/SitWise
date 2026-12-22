@@ -24,6 +24,42 @@ export interface Stats {
   focusMin: number; // completed sprint minutes
 }
 
+export const PLANT_IDS = ["sunny", "succulent", "lavender", "monstera", "bonsai", "fern", "sakura", "cactus"] as const;
+export type PlantId = (typeof PLANT_IDS)[number];
+
+export interface PlantState {
+  unlocked: boolean;
+  growth: number; // 0–100
+  completedAt: number | null; // reached 100%: crowned and on the Completed Shelf
+}
+
+export interface SprintResult {
+  label: string;
+  minutes: number;
+  alignedPct: number | null; // null when too little of the sprint was tracked to say
+  drops: number;
+  acorns: number;
+  at: number;
+}
+
+export interface Sprint {
+  label: string; // "Work", "Study", … or a custom label
+  minutes: number; // 1–120
+  startedAt: number | null; // null when not running
+  endsAt: number | null;
+  /** Stats at the start, so the end can tell how comfy the sprint was. */
+  startAlignedMs: number;
+  startTrackedMs: number;
+  last: SprintResult | null;
+}
+
+export interface Streak {
+  count: number; // consecutive days, as of lastDay
+  best: number;
+  lastDay: string | null; // local YYYY-MM-DD of the latest check-in
+  days: string[]; // recent check-in days (last 14), for the week dots
+}
+
 export interface AppState {
   version: 1;
   baseline: Baseline | null;
@@ -32,7 +68,14 @@ export interface AppState {
   drops: number;
   acorns: number;
   guideSeen: boolean;
-  // Phases 2–3 (plants, badges, sprint, streak) add their fields here, with defaults below.
+  /** Aligned time not yet turned into a Drop. */
+  dropProgressMs: number;
+  xp: number; // total; the level is derived from it (economy.levelOf)
+  plants: Record<PlantId, PlantState>;
+  activePlant: PlantId;
+  sprint: Sprint;
+  streak: Streak;
+  // Phase 3 (badges, check-ins) adds its fields here, with defaults below.
 }
 
 /** Fields that are set outright (settings are merged key by key). */
@@ -57,6 +100,12 @@ export const defaultState = (): AppState => ({
   drops: 0,
   acorns: 0,
   guideSeen: false,
+  dropProgressMs: 0,
+  xp: 0,
+  plants: Object.fromEntries(PLANT_IDS.map((id) => [id, { unlocked: id === "sunny", growth: 0, completedAt: null }])) as Record<PlantId, PlantState>,
+  activePlant: "sunny",
+  sprint: { label: "Work", minutes: 15, startedAt: null, endsAt: null, startAlignedMs: 0, startTrackedMs: 0, last: null },
+  streak: { count: 0, best: 0, lastDay: null, days: [] },
 });
 
 /** Fill in any missing fields (from older saves) with defaults. */
@@ -68,6 +117,10 @@ export function withDefaults(saved: Partial<AppState> | undefined): AppState {
     ...saved,
     settings: { ...d.settings, ...saved.settings },
     stats: { ...d.stats, ...saved.stats },
+    plants: Object.fromEntries(PLANT_IDS.map((id) => [id, { ...d.plants[id], ...saved.plants?.[id] }])) as Record<PlantId, PlantState>,
+    activePlant: saved.activePlant && PLANT_IDS.includes(saved.activePlant) ? saved.activePlant : d.activePlant,
+    sprint: { ...d.sprint, ...saved.sprint },
+    streak: { ...d.streak, ...saved.streak },
   };
 }
 

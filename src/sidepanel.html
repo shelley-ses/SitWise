@@ -116,6 +116,69 @@
             <div class="msg" id="hugo-msg" aria-live="polite">Hoo! Start the camera and I'll keep you company.</div>
           </div>
         </div>
+
+        <div class="card plant-card rise" id="plant-card">
+          <div class="row between">
+            <div class="card-title" id="plant-name">Sunny Sprout</div>
+            <span class="pill level" id="level" title="Your level"><span>Lv. 1</span></span>
+          </div>
+          <div class="xp" title="XP to the next level"><div id="xp-fill"></div></div>
+          <div class="plant-stage" id="plant-stage" data-posture="idle">
+            <span class="crown" id="plant-crown" hidden><span class="i" data-icon="crown"></span></span>
+            <div class="plant-art" id="plant-art"></div>
+            <div class="rain" id="plant-rain" aria-hidden="true"></div>
+            <div class="plant-mood muted" id="plant-mood"></div>
+          </div>
+          <div class="growth-row">
+            <div class="growth" aria-hidden="true"><div id="growth-fill"></div></div>
+            <span class="big-num" id="growth-pct">0%</span>
+          </div>
+          <div class="row between plant-actions">
+            <span class="muted" id="growth-hint">8 waterings to full bloom</span>
+            <button class="btn go" id="water"><span class="i sm" data-icon="can"></span>Water <span class="cost">-1</span><span class="i sm" data-icon="drop"></span></button>
+          </div>
+          <div class="jar" title="Sitting comfy fills the next Drop">
+            <span class="i sm" data-icon="drop"></span>
+            <div class="jar-bar" aria-hidden="true"><div id="jar-fill"></div></div>
+            <span class="muted" id="jar-label">Sit comfy to fill your next Drop</span>
+          </div>
+        </div>
+
+        <div class="card sprint-card rise" id="sprint-card">
+          <div class="row between">
+            <div class="card-title"><span class="i" data-icon="clock"></span> Focus Sprint</div>
+            <span class="pill" id="sprint-label">Work</span>
+          </div>
+          <div class="sprint-time" id="sprint-time">15:00</div>
+          <div class="sprint-bar" aria-hidden="true"><div id="sprint-fill"></div></div>
+          <div class="row sprint-btns">
+            <button class="btn go" id="sprint-start"><span class="i sm" data-icon="play"></span>Start</button>
+            <button class="btn" id="sprint-reset"><span class="i sm" data-icon="reset"></span>Reset</button>
+            <button class="btn warm" id="sprint-custom"><span class="i sm" data-icon="gear"></span>Customize</button>
+          </div>
+          <div class="sprint-form" id="sprint-form" hidden>
+            <div class="chips" id="sprint-presets"></div>
+            <label class="field"><span class="muted">Label</span><input type="text" id="sprint-name" maxlength="24" placeholder="Your own label" /></label>
+            <div class="range-row" style="border: 0; padding-bottom: 0">
+              <div class="row between"><span class="label" style="font-weight: 800">Length</span><span class="big-num"><span id="sprint-min-val">15</span> min</span></div>
+              <input type="range" class="range" id="sprint-min" min="1" max="120" step="1" />
+            </div>
+            <button class="btn go block" id="sprint-save">Save</button>
+          </div>
+          <p class="muted sprint-last" id="sprint-last"></p>
+        </div>
+
+        <div class="card streak-card rise" id="streak-card">
+          <div class="row between">
+            <div class="card-title"><span class="i" data-icon="flame"></span> Buddy Streak</div>
+            <span class="muted" id="streak-best"></span>
+          </div>
+          <div class="row between streak-row">
+            <div class="streak-count"><span class="big" id="streak-count">0</span><span class="muted" id="streak-unit">days in a row</span></div>
+            <div class="week" id="streak-week" aria-label="This week's check-ins"></div>
+          </div>
+          <button class="btn primary block" id="checkin"><span class="i sm" data-icon="owl"></span>Check in with Hugo</button>
+        </div>
       </section>
 
       <!-- GARDEN -->

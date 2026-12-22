@@ -42,12 +42,15 @@ src/
     drift.ts             rolling average + grace-window state machine; personal model OR fixed rules (pure, testable)
     learn.ts             "Teach Hugo your slouch": logistic regression on 6 features vs the upright baseline (pure, testable)
     state.ts             app state type, defaults, pure patch/add merging; storage read/write (worker only)
-    economy.ts           drops, acorns, plants, levels, badges (pure rules)
+    economy.ts           drops, acorns, plants, levels, sprints, streak (pure rules; badges in Phase 3). Player actions → state + events
     nudge.ts             when the on-page bubble shows, reminds, thanks or hides (pure, testable)
     demo.ts              Demo Mode: simulated pose stream
   ui/hugo.ts             Hugo's face (mood SVG), lines, and anti-nag speech timing
   ui/icons.ts            the SitWise icon set (inline SVG, ink outline + palette CSS vars); `<span class="i" data-icon="name">` + hydrateIcons()
-  ui/                    (Phase 2–3) one module per tab and per Home card
+  ui/plant-card.ts       Home: active plant (mirrors posture), water, level, next-Drop meter
+  ui/sprint-card.ts      Home: Focus Sprint (countdown, presets, customize)
+  ui/streak-card.ts      Home: Buddy Streak (check-in, week dots)
+  ui/                    (Phase 3) one module per tab
 scripts/copy-assets.mjs  copies the MediaPipe WASM files and fetches the model at dev time (never at runtime)
 scripts/make-hugo.py     builds public/hugo/hugo.png and public/icons/* from art/hugo-source.png (dev time, needs Pillow)
 scripts/make-icons.mjs   legacy placeholder icons; only runs with --legacy
@@ -64,6 +67,9 @@ offscreen engine:  webcam frame → pose.ts (MediaPipe, ~15 fps) → metrics.ts 
                    → stats (state:add every 3 s) and nudge.ts (page bubble) → service worker
                    → live port → side panel (if open): live stats, landmarks, Hugo bubble/mood
 service worker:    AppState in memory → chrome.storage.local (debounced) → state:changed broadcast
+                   aligned time in state:add → economy.earnFromAligned → Drops (panel open or not)
+side panel:        button → { type: "game", action } → worker → economy.act → state:changed + game:events → Hugo reacts
+sprint timer:      chrome.alarms at sprint.endsAt → worker → economy.settleSprint (also on any message and on browser start)
 ```
 
 Demo Mode swaps the first step for `demo.ts`, which emits synthetic landmarks. Everything after that step is the same.

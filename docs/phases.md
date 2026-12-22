@@ -7,7 +7,7 @@ Status key: ✅ done · 🔨 in progress · ⏳ not started
 | --- | --- | --- | --- |
 | 0. Foundations | Dec 21 | Docs, Vite + TS + MV3 scaffold, side panel opens, setup page grants the camera | ✅ (built; check in Chrome) |
 | 1. Vision core | Dec 21 | MediaPipe bundled; live tilt/head height; upright prompt; 2 s calibration; drift filter; status | 🔨 code done, needs a live webcam test |
-| 2. Home loop | Dec 22 | Hugo bubbles and moods; Drops tick; active plant grows/droops; Focus Sprint; Buddy Streak | ⏳ |
+| 2. Home loop | Dec 22 | Hugo bubbles and moods; Drops tick; active plant grows/droops; Focus Sprint; Buddy Streak | 🔨 code done Dec 21, needs a browser check |
 | 3. Other tabs | Dec 22 | Garden (8 plants, unlock, shelf), Badges (10), Insights (stats, Ask Hugo chips, Desk Reset, Check-In), Settings, Demo Mode | ⏳ |
 | 4. Tune and package | Dec 23 | Thresholds across lighting; full test pass; icons; zip for judges; screenshots | ⏳ |
 | — | Dec 24–25 | Off 🎄 | — |
@@ -38,6 +38,13 @@ Status key: ✅ done · 🔨 in progress · ⏳ not started
 - **Done when:** sitting up shows Aligned, a sustained slouch turns to Slouching after the grace period, and a brief lean counts as Filtered.
 
 ### Phase 2: Home loop
+- [x] `core/economy.ts` (pure, tests in `tests/economy.test.ts`): plant catalog (waters, unlock cost, reward), Drops from aligned time (1 per 60 s, `DROP_EVERY_MS`), watering, levels (XP: water 5, plant grown 25, check-in 5, sprint = minutes; level-up +10 Acorns), sprint rewards (ceil(min/10) Drops, ceil(min/3) Acorns, ×1.5 Acorns for a comfy sprint: ≥ 70% aligned over ≥ half of it), Buddy Streak (+2 Acorns a day, +10 on every 7th day in a row)
+- [x] State: `dropProgressMs`, `xp`, `plants`, `activePlant`, `sprint`, `streak` (old saves get defaults)
+- [x] Worker: `game` message → `economy.act`, broadcasts `game:events`; `state:add` turns aligned time into Drops (works with the panel closed); the sprint ends on a `chrome.alarms` alarm (new `alarms` permission), and any message or browser start settles an overdue sprint
+- [x] Home cards in `ui/plant-card.ts`, `ui/sprint-card.ts`, `ui/streak-card.ts`: plant grows in size, sways when aligned, droops and fades while slouching, crown at 100%; water rain; level + XP bar; next-Drop meter; sprint countdown, presets, custom label, 1–120 min; streak with week dots. Hugo reacts to every event (`gameLine` in `ui/hugo.ts`).
+- [x] Layout checked in a headless render with a stubbed `chrome` API
+- [ ] Browser check: Drops tick while aligned, Water grows the plant, slouch droops it, a short (1 min) sprint pays out with the panel open and closed, check-in once a day
+- Garden unlock/select already exist as actions (`unlock`, `select`); the Garden tab UI comes in Phase 3.
 - **Done when:** sitting aligned earns Drops, watering grows the active plant, slouching droops it, a sprint completes with rewards, and Hugo reacts.
 
 ### Phase 3: Other tabs
