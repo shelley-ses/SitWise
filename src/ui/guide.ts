@@ -2,17 +2,18 @@
 // Settings → Replay guide. The dialog is built here, not in the HTML, so the extension and the web demo share it.
 
 import { hydrateIcons, type IconName } from "./icons.ts";
-import { replay } from "./hugo.ts";
+import { HUGO_IMG, replay } from "./hugo.ts";
 
 interface Step {
-  icon: IconName;
+  /** "hugo" shows his portrait instead of an icon. */
+  icon: IconName | "hugo";
   title: string;
   points: string[];
 }
 
 const STEPS: Step[] = [
   {
-    icon: "owl",
+    icon: "hugo",
     title: "Hoo! I'm Hugo",
     points: [
       "I keep you company while you sit at your desk.",
@@ -94,7 +95,7 @@ export function mountGuide({ finalLabel, onClose }: GuideOptions) {
   function render() {
     const s = STEPS[at];
     step.innerHTML = `
-      <span class="i xl" data-icon="${s.icon}"></span>
+      ${s.icon === "hugo" ? `<img class="guide-hugo" src="${HUGO_IMG}" alt="" />` : `<span class="i xl" data-icon="${s.icon}"></span>`}
       <h2 id="guide-title">${s.title}</h2>
       <ul class="checklist">${s.points.map((p) => `<li>${p}</li>`).join("")}</ul>`;
     hydrateIcons(step);
