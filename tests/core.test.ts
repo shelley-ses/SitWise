@@ -83,8 +83,6 @@ test("drift filter: no baseline means uncalibrated", () => {
   assert.equal(f.update(measure(person(), ASPECT)!, null, 0).status, "uncalibrated");
 });
 
-// ---------- Torso and upper-back checks ----------
-
 test("chair slide: shoulders and head sinking together is flagged as slump only", () => {
   const r = relative(measure(person({ slump: 0.1 }), ASPECT)!, base);
   assert.ok(Math.abs(r.headPct) < 1e-9, "head stays the same height above the shoulders");
@@ -154,8 +152,6 @@ test("drift filter: a z spike stays aligned, sustained forward head becomes slou
   assert.ok(last.reasons.includes("forward"));
 });
 
-// ---------- Older saved baselines ----------
-
 /** A baseline as saved before shoulderY / earRatio / fwdRatio / headY existed. */
 const oldBase: Baseline = (() => {
   const { shoulderY: _a, earRatio: _b, fwdRatio: _c, headY: _d, ...rest } = base;
@@ -188,8 +184,6 @@ test("an older thresholds object without the new keys still works", () => {
   const r = relative(measure(person({ slump: 0.1 }), ASPECT)!, base);
   assert.deepEqual(reasons(r, legacy), ["slump"]);
 });
-
-// ---------- Laptop slump: shoulders leave the frame ----------
 
 import { measureHeadOnly } from "../src/core/metrics.ts";
 
@@ -224,8 +218,6 @@ test("head-only path is skipped for a baseline without head height (old save)", 
   f.update(null, oldBase, 0, measureHeadOnly(shouldersOutOfFrame(0.2)));
   assert.equal(f.update(null, oldBase, 2000, measureHeadOnly(shouldersOutOfFrame(0.2))).status, "no-pose");
 });
-
-// ---------- Hysteresis ----------
 
 test("a slouch hovering just around the threshold still completes the grace window", () => {
   const f = new DriftFilter({ graceMs: 3000, windowSize: 1 });

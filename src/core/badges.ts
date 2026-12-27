@@ -1,5 +1,3 @@
-// The 10 badges. Pure: each one is a goal measured from AppState, so progress and awarding can't disagree.
-
 import type { GameEvent, Outcome } from "./economy.ts";
 import { PLANT_IDS, type AppState, type BadgeId } from "./state.ts";
 

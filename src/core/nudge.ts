@@ -1,5 +1,3 @@
-// When Hugo should speak up on the page you're reading. Pure: time is passed in, so it's easy to test.
-
 import type { Status } from "./drift.ts";
 
 /** Messages the side panel sends to the on-page bubble (src/content.ts). */

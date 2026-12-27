@@ -3,176 +3,179 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SitWise · A quiet desk companion that turns posture into a living garden</title>
+    <title>SitWise · Sit comfy, grow a garden</title>
+    <meta name="description" content="SitWise turns comfortable sitting into a little garden, with Hugo the owl for company. Try it in your browser, no install or webcam needed." />
     <link rel="icon" href="./icons/icon48.png" />
     <link rel="stylesheet" href="./landing.css" />
   </head>
   <body>
     <header class="nav">
       <div class="wrap nav-in">
-        <a class="brand" href="#top">
-          <img src="./icons/icon48.png" alt="" />
-          <span>SitWise</span>
+        <a class="brand" href="#top" aria-label="SitWise, back to top">
+          <img src="./icons/icon128.png" alt="" />
+          <span class="wordmark"><span class="sit">Sit</span><span class="wise">Wise</span></span>
         </a>
-        <nav class="nav-links" aria-label="Primary">
-          <a href="#how">How it works</a>
-          <a href="#privacy">On-device AI</a>
-          <a href="#install">Install in Chrome</a>
-        </nav>
-        <a class="btn go sm" href="./sitwise-0.1.0.zip" download="sitwise-0.1.0.zip">
-          <span class="i sm" data-icon="sprout"></span>Download Extension
-        </a>
+        <a class="nav-link" href="#features">Features</a>
+        <a class="nav-link" href="#try">Try it</a>
+        <a class="nav-link" href="#extension">Extension</a>
       </div>
     </header>
 
     <main id="top">
-      <section class="hero">
-        <div class="wrap hero-grid">
+      <section class="hero" id="hero">
+        <div class="wrap hero-copy">
+          <h1><span>Sit comfy.</span> <span class="grow">Grow a garden.</span></h1>
+          <p class="lead">SitWise uses your webcam to notice how you sit. Stay upright and your plants grow. Slouch, and Hugo the owl gives you a gentle nudge.</p>
+          <a class="btn go big" href="#try">Try it now</a>
+        </div>
+
+        <div class="scene">
+          <div class="plants" aria-hidden="true">
+            <span class="plant p1" data-art="lavender"></span>
+            <span class="plant p2" data-art="leafy"></span>
+          </div>
+          <div class="star">
+            <p class="bubble" id="hero-line" aria-live="polite">See what happens when I slouch.</p>
+            <div class="desk-hugo"><img src="./hugo-seat.webp" alt="Hugo the owl in a desk chair, holding a webcam" width="645" height="900" /><img class="arm" src="./hugo-arm.webp" alt="" /><img class="torso" src="./hugo-seat.webp" alt="" /><div class="head"><img src="./hugo-head.webp" alt="" /><span data-art="lids"></span></div></div>
+            <span class="badge" data-art="badge"></span>
+          </div>
+          <div class="plants" aria-hidden="true">
+            <span class="plant p3" data-art="flower"></span>
+            <span class="plant p4" data-art="cactus"></span>
+          </div>
+        </div>
+        <div class="floor">
+          <label class="posture">
+            <span>Sit up</span>
+            <input type="range" id="posture" min="0" max="100" value="0" aria-label="Hugo's posture, from sitting up to slouching" />
+            <span>Slouch</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="problem" id="why">
+        <div class="wrap">
+          <h2>Nobody decides to slouch</h2>
+          <p class="lead">You sit down straight, get into your work, and slowly sink without noticing.</p>
+          <ol class="sinking">
+            <li style="--slouch: 0">
+              <div class="desk-hugo" aria-hidden="true"><img src="./hugo-seat.webp" alt="" width="645" height="900" /><img class="arm" src="./hugo-arm.webp" alt="" /><img class="torso" src="./hugo-seat.webp" alt="" /><div class="head"><img src="./hugo-head.webp" alt="" /><span data-art="lids"></span></div></div>
+              <b>9:00</b><span>Sitting tall. Today's the day.</span>
+            </li>
+            <li style="--slouch: 0.5">
+              <div class="desk-hugo" aria-hidden="true"><img src="./hugo-seat.webp" alt="" width="645" height="900" /><img class="arm" src="./hugo-arm.webp" alt="" /><img class="torso" src="./hugo-seat.webp" alt="" /><div class="head"><img src="./hugo-head.webp" alt="" /><span data-art="lids"></span></div></div>
+              <b>9:40</b><span>Deep in a spreadsheet.</span>
+            </li>
+            <li style="--slouch: 1">
+              <div class="desk-hugo" aria-hidden="true"><img src="./hugo-seat.webp" alt="" width="645" height="900" /><img class="arm" src="./hugo-arm.webp" alt="" /><img class="torso" src="./hugo-seat.webp" alt="" /><div class="head"><img src="./hugo-head.webp" alt="" /><span data-art="lids"></span></div></div>
+              <b>10:30</b><span>Wait, how did I get here?</span>
+            </li>
+          </ol>
+          <p class="answer"><b>SitWise notices for you.</b> Alarms and buzzers are easy to switch off and forget. Hugo waits until you've really settled into a slouch, says so kindly, and gives you a garden worth sitting up for.</p>
+        </div>
+      </section>
+
+      <section class="features" id="features">
+        <div class="wrap">
+          <h2>A little help, all day long</h2>
+          <div class="feature-row">
+            <article class="feature">
+              <div class="tile learns" aria-hidden="true">
+                <div class="view"><p><i></i>Sitting comfy</p><img src="./panel-upright.webp" alt="" /></div>
+                <div class="view low"><p><i></i>Slouching a little</p><img src="./panel-slouching.webp" alt="" /></div>
+              </div>
+              <h3>Learns your posture</h3>
+              <p>Five seconds of setup, fitted to you and your chair. Quick leans don't count.</p>
+            </article>
+            <article class="feature">
+              <div class="tile grows" aria-hidden="true">
+                <span class="rain"><span data-art="drop"></span><span data-art="drop"></span><span data-art="drop"></span></span>
+                <span class="growing" data-art="sunny"></span>
+                <span class="meter"><b>Growth</b><span><i></i></span></span>
+              </div>
+              <h3>Grows with you</h3>
+              <p>Sitting comfy earns water to grow your plant. Small goals earn acorns, which unlock new ones.</p>
+            </article>
+            <article class="feature">
+              <div class="tile private" aria-hidden="true">
+                <div class="laptop"><div class="screen"><img src="./camera-view.webp" alt="" /></div></div>
+                <span class="lock" data-art="lock"></span>
+              </div>
+              <h3>Stays private</h3>
+              <p>Your video never leaves your computer. Nothing is recorded.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="game" id="game">
+        <div class="wrap game-grid">
           <div>
-            <span class="pill"><span class="i sm" data-icon="shield"></span>Chrome Extension · 100% On-Device</span>
-            <h1>Turn everyday posture into a living garden.</h1>
-            <p class="lead">
-              Meet Hugo the owl. Sit comfortably upright to earn Water Drops and Posture Flow, grow 8 plants into a Living Garden, and unlock cozy companions—with zero video uploads and zero nagging.
-            </p>
-            <div class="cta-row">
-              <a class="btn go" href="./sitwise-0.1.0.zip" download="sitwise-0.1.0.zip">
-                <span class="i sm" data-icon="can"></span>Download Extension (.zip)
-              </a>
-              <a class="btn warm" href="#install">
-                <span class="i sm" data-icon="book"></span>30-second Install
-              </a>
-              <a class="btn" href="https://github.com/shelley-ses/SitWise" target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-            </div>
-
-            <div class="hugo-banner">
-              <img src="./hugo/hugo.png" alt="Hugo the owl" />
-              <div>
-                <h3>Play the live interactive demo right here</h3>
-                <p>The side panel on the right is the real SitWise app running in Demo Mode at 6× speed. Try clicking <b>Slouch</b>, <b>Water</b>, <b>30s Desk Reset</b>, or open the <b>Garden</b> tab!</p>
-              </div>
-            </div>
-
-            <div class="quick-steps">
-              <div class="k">Use with your real webcam in Chrome</div>
-              <div class="steps-inline">
-                <span><b>1</b> Unzip <code>sitwise-0.1.0.zip</code></span>
-                <span><b>2</b> Open <code>chrome://extensions</code> (Developer mode)</span>
-                <span><b>3</b> <b>Load unpacked</b> → <code>SitWise/</code></span>
-              </div>
+            <h2>It's a game you play by sitting</h2>
+            <p class="lead">Collect all eight plants, one comfy day at a time, with Hugo beside you while you work.</p>
+            <ol class="how">
+              <li><b>Sit comfy</b> to earn water drops.</li>
+              <li><b>Water your plant</b> until it blooms and joins your garden.</li>
+              <li><b>Earn acorns</b> from blooms, daily goals and focus sprints.</li>
+              <li><b>Unlock</b> new plants, new skies and a napping kitty.</li>
+            </ol>
+            <div class="buddy">
+              <img src="./hugo/hugo.png" alt="Hugo the owl" width="256" height="256" />
+              <p class="bubble" id="plant-line" aria-live="polite">Which one will you grow first? Tap a plant to meet it.</p>
             </div>
           </div>
+          <div class="collection" id="collection" role="group" aria-label="The eight plants you can collect"></div>
+        </div>
+      </section>
 
+      <section class="try" id="try">
+        <div class="wrap">
+          <div class="try-head">
+            <div>
+              <h2>Try it right here</h2>
+              <p>Show Hugo how you sit, then slouch for a few seconds. The plant will droop with you.</p>
+            </div>
+            <button class="link" id="demo-reset" type="button" hidden>Start over</button>
+          </div>
+          <iframe class="demo-frame" id="demo-frame" src="./demo.html" title="SitWise, running in this page" allow="camera"></iframe>
+        </div>
+      </section>
+
+      <section class="extension" id="extension">
+        <div class="wrap extension-grid">
           <div>
-            <div class="demo-shell">
-              <div class="demo-chrome">
-                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="demo-title">SitWise Side Panel · Live Demo</span>
-                <button class="demo-reset-btn" id="demo-reset" type="button">Reset demo</button>
-              </div>
-              <iframe class="demo-frame" id="demo-frame" src="./demo.html" title="SitWise interactive demo"></iframe>
-            </div>
-            <p class="demo-hint">No webcam needed here · Your progress saves locally in your browser</p>
+            <h2>Keep Hugo around while you work</h2>
+            <p class="lead">The version above stops when you close this page. The free extension for Chrome and Edge stays with you.</p>
+            <ul>
+              <li>Watches your posture in the background, even with its panel closed</li>
+              <li>Nudges you on the page you're reading, or with a quiet notification</li>
+              <li>Saves your garden, so it's there tomorrow</li>
+            </ul>
+            <a class="btn go big" href="./sitwise-0.1.0.zip" download="sitwise-0.1.0.zip">Download the extension</a>
           </div>
-        </div>
-      </section>
-
-      <section class="section" id="how">
-        <div class="wrap">
-          <div class="section-head">
-            <h2>How the game works</h2>
-            <p>Gentle habits that build a thriving windowsill garden—and never hit a dead end.</p>
-          </div>
-          <div class="grid-4">
-            <article class="card">
-              <div class="card-ico"><span class="i" data-icon="drop"></span></div>
-              <h3>1. Sit comfy → Drops &amp; Flow</h3>
-              <p>Earn 1 Water Drop every minute upright, plus bonus Drops &amp; Acorns at 5- and 15-minute Posture Flow streaks.</p>
-            </article>
-            <article class="card peach">
-              <div class="card-ico"><span class="i" data-icon="sprout"></span></div>
-              <h3>2. Water &amp; mirror live</h3>
-              <p>Water your plant from Seedling to Full Bloom. It sways when you sit tall and droops gently if you slouch.</p>
-            </article>
-            <article class="card sky">
-              <div class="card-ico"><span class="i" data-icon="butterfly"></span></div>
-              <h3>3. Grow a Living Garden</h3>
-              <p>Bloomed plants move to your windowsill with crowns, unlocking a butterfly, sunbeams, fairy lights, a songbird &amp; stars.</p>
-            </article>
-            <article class="card lav">
-              <div class="card-ico"><span class="i" data-icon="cat"></span></div>
-              <h3>4. Endless Garden play</h3>
-              <p>Re-grow Golden &amp; Starlit editions, Mist your garden with spare Drops, and unlock cozy decor &amp; Starry skies.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="privacy">
-        <div class="wrap">
-          <div class="section-head">
-            <h2>Smart, calm, and 100% on-device</h2>
-            <p>Built to respect your focus and your privacy.</p>
-          </div>
-          <div class="grid-2">
-            <article class="card soft">
-              <div class="card-ico"><span class="i" data-icon="target"></span></div>
-              <h3>Learns your own slouch</h3>
-              <p>Calibrate in 5 seconds: 2s of your natural upright pose, then 3s of your usual slouch. On-device logistic regression adapts to your chair, height, and camera angle.</p>
-            </article>
-            <article class="card soft">
-              <div class="card-ico"><span class="i" data-icon="wave"></span></div>
-              <h3>Smart drift filter</h3>
-              <p>Reaching for coffee or glancing at your phone triggers a 5s grace window instead of nagging. Filtered leans never break your Posture Flow streak.</p>
-            </article>
-            <article class="card soft">
-              <div class="card-ico"><span class="i" data-icon="shield"></span></div>
-              <h3>Zero cloud uploads</h3>
-              <p>MediaPipe Pose Landmarker runs completely inside your browser. The extension CSP blocks all outbound network requests—no frames ever leave your computer.</p>
-            </article>
-            <article class="card soft">
-              <div class="card-ico"><span class="i" data-icon="owl"></span></div>
-              <h3>Keeps watching while collapsed</h3>
-              <p>Tracking runs in Chrome's offscreen document so you can close the side panel while working. Hugo nudges softly once per slouch.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="install">
-        <div class="wrap">
-          <div class="section-head">
-            <h2>Try the Chrome extension in 30 seconds</h2>
-            <p>Works in Chrome and Edge (version 116+) with your webcam or built-in Demo Mode.</p>
-          </div>
-          <div class="grid-3">
-            <article class="card">
-              <span class="step-num">1</span>
-              <h3>Download &amp; unzip</h3>
-              <p>Grab the packaged build below and unzip it anywhere on your computer. Inside you'll find the <code>SitWise</code> folder.</p>
-              <a class="btn go sm" href="./sitwise-0.1.0.zip" download="sitwise-0.1.0.zip" style="margin-top: auto; align-self: flex-start;">Download sitwise-0.1.0.zip</a>
-            </article>
-            <article class="card">
-              <span class="step-num">2</span>
-              <h3>Open Extensions</h3>
-              <p>Paste <code>chrome://extensions</code> into your address bar and toggle <b>Developer mode</b> on in the top right corner.</p>
-              <button class="copy-btn" id="copy-ext" type="button">Copy chrome://extensions</button>
-            </article>
-            <article class="card">
-              <span class="step-num">3</span>
-              <h3>Load unpacked</h3>
-              <p>Click <b>Load unpacked</b>, pick the unzipped <code>SitWise</code> folder, then pin and click the SitWise owl icon in your toolbar.</p>
-            </article>
+          <div class="install">
+            <h3>Add it to Chrome or Edge</h3>
+            <ol>
+              <li>Unzip the file you downloaded.</li>
+              <li>
+                Open your browser's extensions page. Paste its address into a new tab:
+                <span class="address"><span>Chrome</span><code>chrome://extensions</code><button class="copy" type="button" data-copy="chrome://extensions" aria-label="Copy the Chrome address">Copy</button></span>
+                <span class="address"><span>Edge</span><code>edge://extensions</code><button class="copy" type="button" data-copy="edge://extensions" aria-label="Copy the Edge address">Copy</button></span>
+              </li>
+              <li>Turn on <b>Developer mode</b>. It's only needed until the Web Store version is out.</li>
+              <li>Click <b>Load unpacked</b> and pick the <b>SitWise</b> folder.</li>
+            </ol>
+            <p>Needs Chrome or Edge 116 or newer, on a computer.</p>
+            <p class="sr-only" id="copy-note" aria-live="polite"></p>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
-      <div class="wrap footer-in">
-        <span><span class="i sm" data-icon="shield"></span> SitWise supports everyday desk awareness. It is not a medical device and does not give medical advice.</span>
-        <span>Built for ForgeHacks December 2026 · <a href="https://github.com/shelley-ses/SitWise" target="_blank" rel="noreferrer"><u>GitHub</u></a></span>
+      <div class="wrap">
+        <p>SitWise supports everyday desk awareness. It is not a medical device and does not give medical advice.</p>
+        <a href="./privacy.html">Privacy</a>
       </div>
     </footer>
 

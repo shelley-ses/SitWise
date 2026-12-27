@@ -8,7 +8,6 @@
   <img alt="Chrome MV3" src="https://img.shields.io/badge/Chrome-MV3-4285F4?logo=googlechrome&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-Vite-3178C6?logo=typescript&logoColor=white">
   <img alt="100% on-device" src="https://img.shields.io/badge/privacy-100%25%20on--device-5CCB7F">
-  <img alt="ForgeHacks Dec 2026" src="https://img.shields.io/badge/ForgeHacks-Dec%202026-5B7CFA">
 </p>
 
 ---
@@ -81,10 +80,8 @@ No webcam handy? Tap **Try Demo Mode** on the first screen. It plays in a separa
 - **On-device logistic regression** trained on your upright and slouch calibration
 - A rolling average, a grace window and hysteresis so cues stay calm and don't flicker
 
-More detail is in [docs/](docs/README.md): the [product overview](docs/overview.md), the [architecture](docs/architecture.md) and the [build phases](docs/phases.md).
+More detail is in [docs/](docs/README.md): the [product overview](docs/overview.md) and the [architecture](docs/architecture.md).
 
 ---
 
 > **Note:** SitWise is an everyday desk-awareness tool, not a medical device. It doesn't diagnose, treat or prevent any condition.
-
-<p align="center">Built with 💙 for <b>ForgeHacks December 2026</b></p>

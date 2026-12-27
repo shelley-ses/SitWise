@@ -1,5 +1,4 @@
-// The tracking engine. Lives in an offscreen document so it keeps running when the side panel is closed.
-// Offscreen documents only get chrome.runtime, so state and page bubbles go through the service worker.
+// Tracking engine. Offscreen documents only get chrome.runtime, so state and page bubbles go through the worker.
 
 import { autoPose, demoLandmarks, DEMO_ASPECT, DEMO_SPEED, glide, leanMs, type DemoBody, type DemoPose } from "./core/demo.ts";
 import { resetRunning } from "./core/economy.ts";

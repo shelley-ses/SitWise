@@ -1,4 +1,3 @@
-// Home → Focus Sprint: presets or a custom label, 1–120 minutes, Start / Reset / Customize.
 // The service worker owns the timer (an alarm), so a sprint finishes on time even with this panel closed.
 
 import { SPRINT_MAX, SPRINT_MIN, SPRINT_PRESETS, type GameAction } from "../core/economy.ts";

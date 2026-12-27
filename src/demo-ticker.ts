@@ -1,2 +1,2 @@
-// Ticks for Demo Mode. The engine page is hidden, and Chrome slows timers in hidden pages. Worker timers keep pace.
+// Chrome throttles timers in hidden pages but not in workers.
 setInterval(() => postMessage(0), 66);

@@ -1,7 +1,5 @@
-// MediaPipe wrapper: webcam → landmarks. Everything is loaded from inside the extension; nothing is fetched remotely.
-//
-// Runs in the offscreen document, which is hidden. Hidden pages never get requestAnimationFrame and their
-// timers are throttled, so frames are pulled straight from the camera track with MediaStreamTrackProcessor.
+// Runs in the hidden offscreen document, where requestAnimationFrame never fires and timers are throttled,
+// so frames are pulled straight from the camera track with MediaStreamTrackProcessor.
 
 import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { openCamera } from "./camera.ts";

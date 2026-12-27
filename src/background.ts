@@ -1,9 +1,4 @@
-// Service worker. No camera here (MV3 workers can't use getUserMedia). It:
-//  - opens the side panel from the toolbar icon, and the setup tab on install
-//  - owns AppState: the only context that writes chrome.storage.local
-//  - creates and closes the offscreen engine, which keeps tracking while the side panel is closed
-//  - shows Hugo's bubble on the active tab when the engine asks
-//  - runs the garden economy (core/economy.ts): Drops from aligned time, player actions, the sprint timer
+// Service worker: the only writer of AppState, and the owner of the offscreen engine and its lifecycle.
 
 import type { BgMessage, Broadcast, EngineMessage, StartResult } from "./core/messages.ts";
 import type { PageMessage } from "./core/nudge.ts";
@@ -29,7 +24,6 @@ chrome.runtime.onStartup.addListener(() => {
   void settle(); // a sprint that ended while the browser was closed still pays out
 });
 
-// ---------- State (single writer) ----------
 // The worker can be stopped when idle, so the in-memory copy is reloaded from storage on wake.
 let state: AppState | null = null;
 let loading: Promise<AppState> | null = null;
@@ -56,7 +50,6 @@ async function commit(next: AppState, immediate = false, events: GameEvent[] = [
   else saveTimer = setTimeout(() => void writeStored(state!), 500);
 }
 
-// ---------- Garden economy ----------
 const SPRINT_ALARM = "sitwise-sprint";
 
 /** The sprint ends on time even with the side panel closed: an alarm wakes the worker. */
@@ -86,8 +79,7 @@ chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === SPRINT_ALARM) void settle();
 });
 
-// ---------- Demo Mode ----------
-/** Demo Mode plays in a separate save, so the real garden is exactly as you left it afterwards. */
+/** Demo Mode uses a separate save, so the real garden is untouched. */
 async function setDemo(on: boolean): Promise<AppState> {
   const now = await getState();
   if (now.settings.demoMode === on) return now;
@@ -107,7 +99,6 @@ async function setDemo(on: boolean): Promise<AppState> {
   return getState();
 }
 
-// ---------- Offscreen engine ----------
 let creating: Promise<void> | null = null;
 let readyWaiter: (() => void) | null = null;
 
@@ -182,7 +173,6 @@ async function setBadge(on: boolean) {
   await chrome.action.setTitle({ title: on ? "SitWise is keeping you company (camera on)" : "Open SitWise" });
 }
 
-// ---------- Hugo's notification, and his bubble on the page you're reading ----------
 /**
  * Sends to the active tab, injecting the bubble script the first time.
  * Returns false when the page can't show it (chrome://, New Tab, the Web Store, or no tab at all).
@@ -252,13 +242,18 @@ chrome.notifications.onClicked.addListener((id) => {
   if (id === NOTE_ID) void chrome.notifications.clear(id);
 });
 
-// ---------- Messages ----------
 async function handle(msg: BgMessage): Promise<unknown> {
   await settle();
   switch (msg.type) {
-    case "open-setup":
-      await chrome.tabs.create({ url: chrome.runtime.getURL("setup.html") });
+    case "open-setup": {
+      // ?ask: the person just pressed Start, so the page asks for the camera right away. Reuse the tab if it's open.
+      const url = chrome.runtime.getURL("setup.html");
+      const tabs = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] });
+      const open = tabs.find((c) => c.documentUrl?.startsWith(url));
+      if (open) await chrome.tabs.update(open.tabId, { url: `${url}?ask`, active: true });
+      else await chrome.tabs.create({ url: `${url}?ask` });
       return;
+    }
     case "state:get":
       return getState();
     case "state:patch": {

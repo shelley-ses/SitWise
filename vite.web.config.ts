@@ -14,6 +14,8 @@ function copyWebStatic() {
       mkdirSync(resolve(outDir, "hugo"), { recursive: true });
       cpSync(resolve(root, "public/icons"), resolve(outDir, "icons"), { recursive: true });
       cpSync(resolve(root, "public/hugo/hugo.png"), resolve(outDir, "hugo/hugo.png"));
+      // The panel page runs the real pose tracker, so it needs the model files (loaded only when the camera starts).
+      for (const dir of ["mediapipe", "models"]) cpSync(resolve(root, "public", dir), resolve(outDir, dir), { recursive: true });
       const { version } = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")) as { version: string };
       const zip = resolve(root, `sitwise-${version}.zip`);
       if (existsSync(zip)) cpSync(zip, resolve(outDir, `sitwise-${version}.zip`));
@@ -34,6 +36,7 @@ export default defineConfig({
       input: {
         index: resolve(webRoot, "index.html"),
         demo: resolve(webRoot, "demo.html"),
+        privacy: resolve(webRoot, "privacy.html"),
       },
     },
   },

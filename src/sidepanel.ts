@@ -1,6 +1,4 @@
-// Side panel: the SitWise app's face. Tracking itself runs in the offscreen engine (src/offscreen.ts), so it keeps
-// going when this panel closes. The panel shows a camera preview, draws the engine's landmarks, runs calibration,
-// and lets Hugo talk. State changes go to the service worker, which is the only writer.
+// Side panel UI. Tracking runs in the offscreen engine (offscreen.ts), so it keeps going when this panel closes.
 
 import type { DriftReading, Status } from "./core/drift.ts";
 import { LIVE_PORT, type BgMessage, type Broadcast, type DemoPoseMessage, type FrameMessage, type StartResult } from "./core/messages.ts";
@@ -14,6 +12,7 @@ import { chime } from "./ui/chime.ts";
 import { drawDemoFigure } from "./ui/demo-figure.ts";
 import { mountDeskReset } from "./ui/desk-reset.ts";
 import { mountGardenTab } from "./ui/garden-tab.ts";
+import { mountGuide } from "./ui/guide.ts";
 import { faceHtml, gameLine, Hugo, LINES, replay } from "./ui/hugo.ts";
 import { hydrateIcons, icon } from "./ui/icons.ts";
 import { mountPlantCard } from "./ui/plant-card.ts";
@@ -91,7 +90,6 @@ let scan:
 let uprightFrames: RawPose[] = [];
 let lastStatus: Status = "no-pose";
 
-// ---------- Talking to the service worker ----------
 function send<T = unknown>(msg: BgMessage): Promise<T> {
   return chrome.runtime.sendMessage(msg);
 }
@@ -102,7 +100,6 @@ function patchState(patch: StatePatch) {
   void send({ to: "bg", type: "state:patch", patch });
 }
 
-// ---------- Garden (Home cards) ----------
 /** Player actions go to the service worker, which applies the rules and broadcasts the result. */
 const act = (action: GameAction) => void send({ to: "bg", type: "game", action });
 const plantCard = mountPlantCard(act, () => selectTab("garden"));
@@ -114,6 +111,21 @@ const youTab = mountYouTab(act);
 const deskReset = mountDeskReset(act);
 let tab = "home";
 
+/** First run: Hugo needs a baseline before anything else, so the garden stays closed until there is one.
+ *  Demo Mode comes with its own baseline. */
+const needsCalibration = () => !state.baseline && !state.settings.demoMode;
+
+const guide = mountGuide({
+  finalLabel: () => (live || !needsCalibration() ? "Got it" : "Start and calibrate"),
+  onClose(finished) {
+    if (!state.guideSeen) patchState({ guideSeen: true });
+    if (finished && !live && needsCalibration()) {
+      selectTab("home");
+      void startCamera();
+    }
+  },
+});
+
 /** Hugo's bubble lives on Today. On the other tabs, his reactions to what you just did pop up at the bottom. */
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 function showToast(text: string) {
@@ -124,7 +136,6 @@ function showToast(text: string) {
   toastTimer = setTimeout(() => (els.toast.hidden = true), 5000);
 }
 
-/** A little "+1" that floats off a header counter. */
 function floatOn(counter: HTMLElement, text: string) {
   const f = document.createElement("span");
   f.className = "float";
@@ -195,7 +206,6 @@ chrome.runtime.onMessage.addListener((msg: Broadcast) => {
   }
 });
 
-// ---------- Tabs ----------
 function selectTab(name: string) {
   tab = name;
   if (name === "home") els.toast.hidden = true;
@@ -212,7 +222,6 @@ $("#settings-btn").addEventListener("click", () => {
   $("#settings").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-// ---------- Rendering ----------
 function setCounter(el: HTMLElement, n: number) {
   const next = String(n);
   if (el.textContent === next) return;
@@ -240,12 +249,31 @@ function renderSettings() {
   els.demoBar.hidden = !s.demoMode;
   els.demoTry.hidden = s.demoMode;
   els.demoPoses.hidden = !s.demoMode;
-  els.toggleText.textContent = s.demoMode ? "Start demo" : "Start camera";
+  els.toggleText.textContent = s.demoMode ? "Start demo" : needsCalibration() ? "Start and calibrate" : "Start camera";
   els.stage.classList.toggle("mirror", s.mirror);
   const where = [s.pageNudges && "Web pages", s.osNudges && "notifications"].filter(Boolean);
   const sum = where.join(", ");
   els.nudgeSum.textContent = sum ? sum[0].toUpperCase() + sum.slice(1) : "Side panel only";
   els.camSum.textContent = [s.mirror ? "Mirrored" : "Not mirrored", s.showLandmarks && "landmarks"].filter(Boolean).join(", ");
+}
+
+/** Until the first calibration, Today shows only the camera card and Hugo, and the Garden tab is closed. */
+function renderFirstRun() {
+  const first = needsCalibration();
+  $(".app").classList.toggle("first-run", first);
+  const garden = els.tabs.querySelector<HTMLButtonElement>('[data-tab="garden"]')!;
+  garden.disabled = first;
+  garden.title = first ? "Calibrate first to open your garden" : "";
+  if (first && tab === "garden") selectTab("home");
+  if (!live && !starting) renderOffText();
+}
+
+function renderOffText() {
+  const first = needsCalibration();
+  els.phTitle.textContent = first ? "First, let's calibrate" : "Hugo's napping";
+  els.phSub.textContent = first
+    ? "Hugo learns your own comfy pose, so your garden can open. It takes about 5 seconds. Video never leaves this computer."
+    : "Start the camera and your plant grows while you sit comfy. Video never leaves this computer.";
 }
 
 function renderGrace(r: DriftReading) {
@@ -264,7 +292,6 @@ const STATUS_LABEL: Record<Status, string> = {
   slouching: "Slouching a little",
 };
 
-/** The newer measurements in one quiet line, so you can see what SitWise sees (and what to tune). */
 function renderDetail(r: DriftReading) {
   const rel = r.rel;
   if (!rel || !state.baseline) {
@@ -381,7 +408,6 @@ function showNotice(text: string | null, withIcon?: Parameters<typeof icon>[0]) 
   if (text && withIcon) els.notice.insertAdjacentHTML("afterbegin", `<span class="i sm">${icon(withIcon)}</span> `);
 }
 
-// ---------- Per-frame (from the engine) ----------
 function onFrame(f: FrameMessage) {
   drawLandmarks(f.lms ?? undefined);
   if (f.demo) els.demoPoses.querySelectorAll<HTMLElement>(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.pose === f.demo)));
@@ -448,7 +474,6 @@ function connectLive() {
   });
 }
 
-// ---------- Camera ----------
 async function cameraPermission(): Promise<PermissionState | "unknown"> {
   try {
     return (await navigator.permissions.query({ name: "camera" as PermissionName })).state;
@@ -475,16 +500,23 @@ function stopPreview() {
   els.video.srcObject = null;
 }
 
-const OFF_TITLE = "Hugo's napping";
-const OFF_SUB = "Start the camera and your plant grows while you sit comfy. Video never leaves this computer.";
+/** Chrome can't show its camera prompt in a side panel, so the setup tab asks. Tracking starts once it's allowed. */
+function askForCamera(blocked: boolean) {
+  showNotice(null);
+  showOverlay("permission");
+  openSetup();
+  hugo.say(
+    blocked ? "Chrome is blocking the camera for SitWise. The tab I opened shows how to allow it." : "Chrome needs your OK first. Choose Allow in the tab I just opened.",
+    blocked ? "concerned" : "calm",
+  );
+}
 
 async function startCamera() {
   if (starting) return;
   const demo = state.settings.demoMode;
-  if (!demo && (await cameraPermission()) === "denied") {
-    showOverlay("permission");
-    hugo.say("Chrome is blocking the camera for SitWise. The setup tab shows how to allow it.", "concerned");
-    return;
+  if (!demo) {
+    const allowed = await cameraPermission();
+    if (allowed === "prompt" || allowed === "denied") return askForCamera(allowed === "denied");
   }
   starting = true;
   els.camToggle.disabled = true;
@@ -499,15 +531,13 @@ async function startCamera() {
     console.error("SitWise: camera start failed", res ?? "no answer from the service worker");
     els.camToggle.disabled = false;
     els.camCard.classList.remove("loading");
-    els.phTitle.textContent = OFF_TITLE;
-    els.phSub.textContent = OFF_SUB;
+    renderOffText();
     const kind = res && !res.ok ? res.kind : "other";
     if (!res) {
       showNotice("SitWise was updated. Open chrome://extensions, click reload on SitWise, then reopen this panel.");
       hugo.say("I need a quick restart after an update. Reload me in chrome://extensions?", "concerned");
     } else if (kind === "permission") {
-      showOverlay("permission");
-      hugo.say("I need your OK to use the camera. It only takes a second.", "calm");
+      return askForCamera(false);
     } else if (kind === "no-camera") {
       hugo.say("I couldn't find a camera. You can still try everything in Demo Mode.", "concerned");
     } else if (kind === "in-use") {
@@ -536,21 +566,23 @@ async function goLive(rejoin: boolean) {
   if (state.settings.demoMode) {
     showNotice("This person is simulated. Pose them with the buttons, or tap Calibrate to see how Hugo learns a slouch.");
     hugo.say("Welcome to the demo! Watch the plant: it copies how our pretend person sits.", "happy");
+  } else if (!state.baseline) {
+    showNotice(null);
+    showOverlay("upright"); // calibration comes first, also when the panel was closed before finishing it
+    hugo.say("First, let's find your comfy upright. Natural, not stiff!", "happy");
   } else if (rejoin) {
     showNotice("Still keeping you company. Tracking carries on when this panel is closed. The stop button turns it off.");
     hugo.say("Welcome back! I kept an eye on things while you were away.", "happy");
-  } else if (state.baseline) {
+  } else {
     // Baselines saved before the slump/hunch/forward checks existed lack their fields; those checks stay off until recalibrating.
     const oldBaseline = state.baseline.shoulderY === undefined || state.baseline.headY === undefined;
     showNotice(
       oldBaseline || !state.baseline.model
         ? "Using your saved baseline. Open the camera and tap Calibrate to teach me your slouch, so I can spot it reliably."
-        : "Using your saved baseline and your taught slouch. You can close this panel and I'll keep watching.",
+        : "Using your saved baseline and your taught slouch." +
+          ("web" in document.documentElement.dataset ? "" : " You can close this panel and I'll keep watching."),
     );
     hugo.say("Welcome back! I remember your comfy pose.", "happy");
-  } else {
-    showOverlay("upright"); // post-camera upright prompt
-    hugo.say("First, let's find your comfy upright. Natural, not stiff!", "happy");
   }
 }
 
@@ -563,8 +595,7 @@ function goOffline() {
   showOverlay(null);
   showNotice(null);
   els.canvas.getContext("2d")!.clearRect(0, 0, els.canvas.width, els.canvas.height);
-  els.phTitle.textContent = OFF_TITLE;
-  els.phSub.textContent = OFF_SUB;
+  renderOffText();
   els.camToggle.disabled = false;
   els.camCard.classList.remove("live", "loading");
   els.stage.classList.remove("live");
@@ -584,7 +615,6 @@ async function stopCamera() {
   await send({ to: "bg", type: "engine:stop" });
 }
 
-// ---------- Demo Mode ----------
 let switching = false;
 async function setDemo(on: boolean) {
   if (switching) return;
@@ -603,7 +633,6 @@ async function setDemo(on: boolean) {
   else hugo.say("Demo over. Your own garden is just as you left it.", "happy");
 }
 
-// ---------- Calibration ----------
 function showScan(title: string, ms: number) {
   els.scanTitle.textContent = title;
   els.ovScan.style.setProperty("--scan-ms", `${ms}ms`);
@@ -680,7 +709,6 @@ function skipTeach() {
   hugo.say(LINES.calibrated, "cheer");
 }
 
-// ---------- Events ----------
 const openSetup = () => void send({ to: "bg", type: "open-setup" });
 els.camToggle.addEventListener("click", () => void startCamera());
 els.camStop.addEventListener("click", () => void stopCamera());
@@ -700,7 +728,7 @@ $("#start-teach").addEventListener("click", beginTeach);
 $("#skip-teach").addEventListener("click", skipTeach);
 $("#open-setup").addEventListener("click", openSetup);
 $("#hugo-face").addEventListener("click", () => hugo.tip());
-$("#replay-guide").addEventListener("click", openSetup);
+$("#replay-guide").addEventListener("click", () => guide.open());
 
 els.grace.addEventListener("input", () => {
   patchState({ settings: { graceSec: Number(els.grace.value) } });
@@ -747,8 +775,13 @@ $("#reset-data").addEventListener("click", async () => {
   if (!confirm("Reset all SitWise data? Your baseline, stats and garden will be cleared.")) return;
   state = (await send<AppState>({ to: "bg", type: "state:reset" })) ?? defaultState();
   renderAll();
+  scan = null;
+  showNotice(null);
+  selectTab("home");
+  window.scrollTo(0, 0);
   if (live) showOverlay("upright");
   hugo.say("Fresh start! Let's find your comfy upright again.", "happy");
+  guide.open();
 });
 
 // When the user grants the camera in the setup tab, carry on automatically.
@@ -773,13 +806,15 @@ function renderAll() {
   gardenTab.render(state);
   youTab.render(state);
   renderSettings();
+  renderFirstRun();
 }
 
-// ---------- Boot ----------
 (async () => {
   $("#sleepy-face").innerHTML = faceHtml("sleepy");
   state = (await send<AppState>({ to: "bg", type: "state:get" }).catch(() => null)) ?? defaultState();
   renderAll();
   const status = await send<{ running: boolean }>({ to: "bg", type: "engine:status" }).catch(() => null);
   if (status?.running) await goLive(true);
+  else if (needsCalibration()) hugo.say(LINES.firstRun, "happy");
+  if (!state.guideSeen && !state.settings.demoMode) guide.open();
 })();

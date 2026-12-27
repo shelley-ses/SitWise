@@ -1,5 +1,3 @@
-// Home → the active plant: growth, watering, the level bar, Posture Flow, and a plant that mirrors your posture live.
-
 import type { Status } from "../core/drift.ts";
 import { DROP_EVERY_MS, levelOf, masteryLabel, nextFlowInfo, plantBlooms, PLANTS, plantStage, type GameAction } from "../core/economy.ts";
 import { PLANT_IDS, type AppState, type PlantId } from "../core/state.ts";
@@ -100,7 +98,6 @@ export function mountPlantCard(act: (a: GameAction) => void, onGoGarden?: () => 
       els.level.textContent = `Lv. ${lv.level}`;
       els.meta.title = `Level ${lv.level}: ${lv.into} / ${lv.need} XP to the next`;
 
-      // Posture Flow pill: visible whenever you're building a comfy streak!
       const flowMs = s.flowMs || 0;
       const showFlow = flowMs >= 5000;
       els.flowPill.hidden = !showFlow;
@@ -124,7 +121,7 @@ export function mountPlantCard(act: (a: GameAction) => void, onGoGarden?: () => 
         ? "In full bloom! Start a Golden re-bloom or visit the Garden."
         : `Next Drop in ${Math.floor(leftSec / 60)}:${String(leftSec % 60).padStart(2, "0")} of comfy sitting`;
 
-      // Never a dead end: unlock next plant, jump to Garden, or start a Golden/Starlit re-bloom!
+      // Fully grown: offer the next plant, the Garden, or a re-bloom.
       const affordable = PLANT_IDS.find((pid) => !s.plants[pid].unlocked && s.acorns >= PLANTS[pid].cost) ?? null;
       const anyUngrown = PLANT_IDS.some((pid) => s.plants[pid].growth < 99.9);
       nextUnlock = grown ? affordable : null;
@@ -148,7 +145,7 @@ export function mountPlantCard(act: (a: GameAction) => void, onGoGarden?: () => 
       }
     },
 
-    /** The plant mirrors posture live: perky when aligned, drooping while slouching. */
+    /** Perky when aligned, drooping while slouching. */
     setPosture(status: Status | "idle") {
       if (els.stage.dataset.posture === status) return;
       els.stage.dataset.posture = status;

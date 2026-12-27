@@ -1,5 +1,3 @@
-// Demo Mode's stand-in for the camera picture: a simple drawn person that follows the simulated landmarks.
-
 import { LM, type Landmark } from "../core/metrics.ts";
 
 export function drawDemoFigure(ctx: CanvasRenderingContext2D, lms: Landmark[], w: number, h: number) {

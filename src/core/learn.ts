@@ -1,9 +1,4 @@
-// "Teach Hugo your slouch": a tiny on-device model of what *your* slouch looks like.
-// Pure: no DOM, no Chrome APIs. Trains in a few milliseconds on ~70 frames.
-//
-// After the usual upright scan, the user records ~3 s of their normal slouch. Each frame becomes a feature vector
-// relative to the upright baseline. A logistic regression learns which features move when this person slouches
-// and how far. Camera angle, distance and slouch style stop mattering, because the model is fitted to them.
+// Logistic regression on features relative to the user's upright baseline, trained on ~70 calibration frames.
 
 import type { Reason, Relative } from "./metrics.ts";
 

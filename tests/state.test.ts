@@ -23,7 +23,7 @@ test("state: baseline can be set and cleared; an omitted baseline is kept", () =
 test("state: counter additions from the engine and the panel both land", () => {
   let s = defaultState();
   s = applyAdd(s, { stats: { trackedMs: 3000, alignedMs: 2500, filtered: 1 } }, DAY); // engine
-  s = applyAdd(s, { drops: 5 }, DAY); // panel (Phase 2)
+  s = applyAdd(s, { drops: 5 }, DAY); // panel
   s = applyAdd(s, { stats: { trackedMs: 1000 } }, DAY);
   assert.equal(s.stats.trackedMs, 4000);
   assert.equal(s.stats.alignedMs, 2500);

@@ -1,5 +1,3 @@
-// Home → Buddy Streak: a daily check-in with Hugo, and the days in a row.
-
 import { dayKey, daysBefore, streakNow, type GameAction } from "../core/economy.ts";
 import type { AppState } from "../core/state.ts";
 import { icon } from "./icons.ts";
@@ -39,7 +37,6 @@ export function mountStreakCard(act: (a: GameAction) => void) {
         .join("");
 
       const done = s.streak.lastDay === today;
-      // Once today's check-in is done the button steps aside; the lit dot says it all.
       els.btn.hidden = done;
       els.btn.innerHTML = `<span class="i sm">${icon("owl")}</span>Check in`;
     },

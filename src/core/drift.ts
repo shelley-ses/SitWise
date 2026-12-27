@@ -1,5 +1,4 @@
-// Smart drift filter: smooths jittery frames and waits out a grace window before calling it a slouch.
-// Pure: time is passed in, so it's easy to test.
+// Smooths jittery frames and waits out a grace window before calling it a slouch.
 
 import {
   averagePose,

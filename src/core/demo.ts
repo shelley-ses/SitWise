@@ -1,6 +1,4 @@
-// Demo Mode: a simulated person, for trying SitWise without a webcam. It emits the same landmarks MediaPipe would,
-// so everything after this step (metrics, drift filter, plants, nudges) is the real thing.
-// Demo Mode has its own save (see state.ts), so it never touches your real garden.
+// Simulated landmarks in the same shape MediaPipe emits, so the rest of the pipeline runs unchanged.
 
 import { averagePose, LM, measure, type Baseline, type Landmark, type RawPose } from "./metrics.ts";
 import { defaultState, daysBeforeKey, type AppState, type Settings } from "./state.ts";
