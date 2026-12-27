@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-web/
 *.zip
 public/mediapipe/
 public/models/

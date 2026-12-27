@@ -1,8 +1,10 @@
 // The tracking engine. Lives in an offscreen document so it keeps running when the side panel is closed.
 // Offscreen documents only get chrome.runtime, so state and page bubbles go through the service worker.
 
+import { autoPose, demoLandmarks, DEMO_ASPECT, DEMO_SPEED, glide, leanMs, type DemoBody, type DemoPose } from "./core/demo.ts";
+import { resetRunning } from "./core/economy.ts";
 import { DriftFilter, type DriftReading } from "./core/drift.ts";
-import { LIVE_PORT, type BgMessage, type Broadcast, type EngineMessage, type FrameMessage, type StartResult } from "./core/messages.ts";
+import { LIVE_PORT, type BgMessage, type Broadcast, type DemoPoseMessage, type EngineMessage, type FrameMessage, type StartResult } from "./core/messages.ts";
 import { measure, measureHeadOnly, type Landmark } from "./core/metrics.ts";
 import { NudgePacer, type PageMessage } from "./core/nudge.ts";
 import { CameraStartError, PoseTracker } from "./core/pose.ts";
@@ -23,7 +25,12 @@ tracker.onEnded = () => {
 const live = new Set<chrome.runtime.Port>();
 let lastFrameAt = 0;
 let pending: Partial<Stats> = { alignedMs: 0, trackedMs: 0, filtered: 0 };
+let flowBroken = false;
+let lastFlowStatus: DriftReading["status"] = "no-pose";
 let lastFlush = 0;
+/** Set at start, so a last batch of stats is always filed under the save it was earned in. */
+let isDemo = false;
+let stretching = false;
 
 function toBg(msg: BgMessage) {
   return chrome.runtime.sendMessage(msg).catch(() => {});
@@ -51,28 +58,47 @@ function onFrame(lms: Landmark[] | undefined, aspect: number, now: number) {
   // Stats: only count time when we can see the person and have a baseline.
   const dt = lastFrameAt ? Math.min(now - lastFrameAt, 1000) : 0;
   lastFrameAt = now;
-  if (state.baseline && reading.rel && reading.status !== "no-pose") {
-    pending.trackedMs! += dt;
-    if (reading.status === "aligned") pending.alignedMs! += dt;
+  const wasStretching = stretching;
+  stretching = resetRunning(state, Date.now());
+  if (wasStretching && !stretching) {
+    drift.reset(); // start fresh after a Desk Reset, rather than nudging about the stretch
+    pacer.reset();
   }
-  if (reading.filteredLean) pending.filtered! += 1;
+  if (!stretching && state.baseline && reading.rel && reading.status !== "no-pose") {
+    const counted = isDemo ? dt * DEMO_SPEED : dt;
+    pending.trackedMs! += counted;
+    if (reading.status === "aligned") pending.alignedMs! += counted;
+  }
+  if (!stretching && state.baseline && (reading.status === "slouching" || reading.status === "no-pose")) {
+    if (lastFlowStatus !== "slouching" && lastFlowStatus !== "no-pose") {
+      flowBroken = true;
+      pending.alignedMs = 0;
+      lastFlush = now;
+      flushStats();
+    }
+  }
+  lastFlowStatus = reading.status;
+  if (!stretching && reading.filteredLean) pending.filtered! += 1;
   if (now - lastFlush >= STATS_FLUSH_MS) {
     lastFlush = now;
     flushStats();
   }
 
-  if (nudgesOn(state)) nudge(reading, now);
+  if (nudgesOn(state) && !stretching) nudge(reading, now);
 
   if (live.size) {
     const msg: FrameMessage = { type: "frame", lms: lms ? lms.map(({ x, y, visibility }) => ({ x, y, visibility })) : null, raw, reading };
+    if (isDemo) msg.demo = demo.pose;
     for (const port of live) port.postMessage(msg);
   }
 }
 
 function flushStats() {
   const add = pending;
+  const broken = flowBroken;
   pending = { alignedMs: 0, trackedMs: 0, filtered: 0 };
-  if (add.trackedMs || add.filtered) void toBg({ to: "bg", type: "state:add", add: { stats: add } });
+  flowBroken = false;
+  if (add.trackedMs || add.filtered || broken) void toBg({ to: "bg", type: "state:add", add: { stats: add }, demo: isDemo, flowBroken: broken });
 }
 
 function nudge(r: DriftReading, now: number) {
@@ -84,13 +110,48 @@ function nudge(r: DriftReading, now: number) {
       : action === "show"
         ? { type: "sitwise:hugo", action, text: LINES.reasons[r.reasons[0] ?? "drop"], mood: "concerned" }
         : { type: "sitwise:hugo", action, text: pick(LINES.recovered), mood: "cheer" };
-  void toBg({ to: "bg", type: "page", msg, panelOpen: live.size > 0 });
+  void toBg({ to: "bg", type: "page", msg });
 }
+
+/** Demo Mode's stand-in for the camera: a simulated person, about 15 frames a second. */
+const demo = {
+  pose: "auto" as DemoPose,
+  since: 0,
+  last: 0,
+  body: { slouch: 0, lean: 0 } as DemoBody,
+  ticker: null as Worker | null,
+
+  start() {
+    this.stop();
+    this.body = { slouch: 0, lean: 0 };
+    this.last = performance.now();
+    this.set("auto");
+    this.ticker = new Worker(new URL("./demo-ticker.ts", import.meta.url), { type: "module" });
+    this.ticker.onmessage = () => this.frame(performance.now());
+  },
+  stop() {
+    this.ticker?.terminate();
+    this.ticker = null;
+  },
+  set(pose: DemoPose) {
+    this.pose = pose;
+    this.since = performance.now();
+  },
+  frame(now: number) {
+    const graceMs = (state?.settings.graceSec ?? 5) * 1000;
+    if (this.pose === "lean" && now - this.since > leanMs(graceMs)) this.set("upright"); // a lean is only ever brief
+    this.body = glide(this.body, this.pose === "auto" ? autoPose(now - this.since, graceMs) : this.pose, now - this.last);
+    this.last = now;
+    onFrame(demoLandmarks(this.body, now), DEMO_ASPECT, now);
+  },
+};
 
 async function start(s: AppState): Promise<StartResult> {
   useState(s);
+  isDemo = s.settings.demoMode;
   try {
-    await tracker.start();
+    if (isDemo) demo.start();
+    else await tracker.start();
   } catch (err) {
     console.error("SitWise: camera start failed", err);
     const detail = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
@@ -99,14 +160,17 @@ async function start(s: AppState): Promise<StartResult> {
   drift.reset();
   pacer.reset();
   lastFrameAt = 0;
+  flowBroken = false;
+  lastFlowStatus = "no-pose";
   return { ok: true };
 }
 
 function stop() {
   tracker.stop();
+  demo.stop();
   flushStats();
   pacer.reset();
-  void toBg({ to: "bg", type: "page", msg: { type: "sitwise:hugo", action: "hide" }, panelOpen: live.size > 0 });
+  void toBg({ to: "bg", type: "page", msg: { type: "sitwise:hugo", action: "hide" } });
 }
 
 chrome.runtime.onMessage.addListener((msg: EngineMessage | Broadcast, _sender, reply) => {
@@ -125,6 +189,9 @@ chrome.runtime.onMessage.addListener((msg: EngineMessage | Broadcast, _sender, r
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== LIVE_PORT) return;
   live.add(port);
+  port.onMessage.addListener((m: DemoPoseMessage) => {
+    if (m?.type === "demo:pose" && isDemo) demo.set(m.pose);
+  });
   port.onDisconnect.addListener(() => live.delete(port));
 });
 

@@ -40,7 +40,7 @@ Reached for your coffee? Glanced at your phone? The **smart drift filter** gives
 Pose tracking runs **100% in your browser** with MediaPipe, which is bundled inside the extension. No frames are uploaded, nothing is recorded, there are no analytics and there are no network calls. Everything SitWise remembers is stored in local Chrome storage.
 
 ### 💬 Gentle by design
-Hugo's speech bubble shows up in the side panel or on the page you're reading. A quiet, silent system notification is used only when the bubble can't be seen, and you can turn it off.
+Hugo's speech bubble shows up in the side panel or on the page you're reading. A quiet, silent system notification reaches you in any app, and you can turn it off.
 
 ---
 
@@ -69,7 +69,7 @@ npm run build    # outputs to dist/
 2. Click **Load unpacked** and pick the `dist/` folder.
 3. Click the SitWise toolbar icon, press **Start Camera**, and let Hugo learn your posture.
 
-No webcam handy? Turn on **Demo Mode** in Settings.
+No webcam handy? Tap **Try Demo Mode** on the first screen. It plays in a separate garden, so yours stays untouched.
 
 ---
 

@@ -5,6 +5,7 @@
 //        │◀──(state:changed)───────┘  offscreen lifecycle, page bubble    │ stats, nudges
 //        └──────────────── "sitwise-live" port: one message per frame ◀───┘
 
+import type { DemoPose } from "./demo.ts";
 import type { DriftReading } from "./drift.ts";
 import type { Landmark, RawPose } from "./metrics.ts";
 import type { PageMessage } from "./nudge.ts";
@@ -19,17 +20,20 @@ export type BgMessage =
   | { to: "bg"; type: "open-setup" }
   | { to: "bg"; type: "state:get" }
   | { to: "bg"; type: "state:patch"; patch: StatePatch }
-  | { to: "bg"; type: "state:add"; add: StateAdd }
+  | { to: "bg"; type: "state:add"; add: StateAdd; demo: boolean; flowBroken?: boolean }
   | { to: "bg"; type: "state:reset" }
   /** A player action (water, sprint, check-in…). The worker applies it and broadcasts `game:events`. */
   | { to: "bg"; type: "game"; action: GameAction }
+  /** Turns Demo Mode on or off (swaps between the demo save and the real one). Replies with the new state. */
+  | { to: "bg"; type: "demo:set"; on: boolean }
+  /** Shows a sample system notification, so people can see whether their computer lets them through. */
+  | { to: "bg"; type: "note:test" }
   | { to: "bg"; type: "engine:start" }
   | { to: "bg"; type: "engine:stop" }
   | { to: "bg"; type: "engine:status" }
   | { to: "bg"; type: "engine:ready" }
   | { to: "bg"; type: "engine:ended" }
-  /** `panelOpen`: a side panel is watching, so Hugo already speaks there when Chrome is in front. */
-  | { to: "bg"; type: "page"; msg: PageMessage; panelOpen: boolean };
+  | { to: "bg"; type: "page"; msg: PageMessage };
 
 /** Handled by the offscreen engine. */
 export type EngineMessage =
@@ -52,4 +56,12 @@ export interface FrameMessage {
   lms: Landmark[] | null;
   raw: RawPose | null;
   reading: DriftReading;
+  /** Demo Mode only: what the simulated person was asked to do. */
+  demo?: DemoPose;
+}
+
+/** Side panel → engine over the live port: pose the simulated person. */
+export interface DemoPoseMessage {
+  type: "demo:pose";
+  pose: DemoPose;
 }

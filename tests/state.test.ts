@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyAdd, applyPatch, defaultState, withDefaults, type AppState } from "../src/core/state.ts";
 
+const DAY = "2026-12-22";
+
 test("state: a settings patch merges key by key and leaves the rest alone", () => {
   const s = defaultState();
   const next = applyPatch(s, { settings: { graceSec: 9 } });
@@ -20,9 +22,9 @@ test("state: baseline can be set and cleared; an omitted baseline is kept", () =
 
 test("state: counter additions from the engine and the panel both land", () => {
   let s = defaultState();
-  s = applyAdd(s, { stats: { trackedMs: 3000, alignedMs: 2500, filtered: 1 } }); // engine
-  s = applyAdd(s, { drops: 5 }); // panel (Phase 2)
-  s = applyAdd(s, { stats: { trackedMs: 1000 } });
+  s = applyAdd(s, { stats: { trackedMs: 3000, alignedMs: 2500, filtered: 1 } }, DAY); // engine
+  s = applyAdd(s, { drops: 5 }, DAY); // panel (Phase 2)
+  s = applyAdd(s, { stats: { trackedMs: 1000 } }, DAY);
   assert.equal(s.stats.trackedMs, 4000);
   assert.equal(s.stats.alignedMs, 2500);
   assert.equal(s.stats.filtered, 1);
@@ -30,7 +32,7 @@ test("state: counter additions from the engine and the panel both land", () => {
 });
 
 test("state: bad numbers in an addition are ignored", () => {
-  const s = applyAdd(defaultState(), { stats: { trackedMs: NaN }, drops: Infinity });
+  const s = applyAdd(defaultState(), { stats: { trackedMs: NaN }, drops: Infinity }, DAY);
   assert.equal(s.stats.trackedMs, 0);
   assert.equal(s.drops, 0);
 });

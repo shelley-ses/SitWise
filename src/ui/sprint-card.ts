@@ -62,15 +62,20 @@ export function mountSprintCard(act: (a: GameAction) => void, onTimeUp: () => vo
     els.minVal.textContent = els.min.value;
     pressChips();
     els.form.hidden = false;
+    els.custom.setAttribute("aria-expanded", "true");
+  };
+  const closeForm = () => {
+    els.form.hidden = true;
+    els.custom.setAttribute("aria-expanded", "false");
   };
 
-  els.custom.addEventListener("click", () => (els.form.hidden ? openForm() : (els.form.hidden = true)));
+  els.custom.addEventListener("click", () => (els.form.hidden ? openForm() : closeForm()));
   els.save.addEventListener("click", () => {
     act({ type: "sprint:config", label: els.name.value.trim() || preset || "Focus", minutes: Number(els.min.value) });
-    els.form.hidden = true;
+    closeForm();
   });
   els.start.addEventListener("click", () => {
-    els.form.hidden = true;
+    closeForm();
     act({ type: "sprint:start" });
   });
   els.reset.addEventListener("click", () => act({ type: "sprint:reset" }));
@@ -99,10 +104,11 @@ export function mountSprintCard(act: (a: GameAction) => void, onTimeUp: () => vo
       const running = sp.endsAt !== null;
       card.classList.toggle("running", running);
       els.label.textContent = sp.label;
-      els.start.disabled = running;
-      els.reset.disabled = !running;
+      els.start.hidden = running;
+      els.reset.hidden = !running;
       els.custom.disabled = running;
       if (running) els.form.hidden = true;
+      els.custom.setAttribute("aria-expanded", String(!els.form.hidden));
 
       const r = sp.last;
       els.last.textContent = r

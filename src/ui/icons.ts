@@ -42,9 +42,24 @@ const ICONS = {
   owl: `<rect x="3" y="3.5" width="18" height="17" rx="5.5" fill="var(--hugo)" ${S}/><circle cx="8.8" cy="10.6" r="3.2" fill="var(--paper)" ${S}/><circle cx="15.2" cy="10.6" r="3.2" fill="var(--paper)" ${S}/><circle cx="8.8" cy="10.6" r="1.3" fill="var(--ink)"/><circle cx="15.2" cy="10.6" r="1.3" fill="var(--ink)"/><path d="M10.8 14.6h2.4L12 16.8z" fill="var(--sun)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/>`,
   chat: `<path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-9l-4.5 3.5V17H4a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 4 5.5z" fill="var(--paper)" ${S}/><circle cx="8" cy="11.2" r="1.1" fill="var(--ink)"/><circle cx="12" cy="11.2" r="1.1" fill="var(--ink)"/><circle cx="16" cy="11.2" r="1.1" fill="var(--ink)"/>`,
   sparkle: `<path d="M12 2.8l2 7.2 7.2 2-7.2 2-2 7.2-2-7.2-7.2-2 7.2-2z" fill="var(--sun)" ${S}/>`,
+  sun: `<circle cx="12" cy="12" r="4.6" fill="var(--sun)" ${S}/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" fill="none" ${S}/>`,
+  butterfly: `<path d="M12 9.5c-2-4-7.5-4.5-7.5-.5 0 2.5 2.5 4 5.5 3.5-2.5 1-3.5 3.5-2 5 1.5 1.5 3.5-.5 4-3.5.5 3 2.5 5 4 3.5 1.5-1.5.5-4-2-5 3 .5 5.5-1 5.5-3.5 0-4-5.5-3.5-7.5.5z" fill="var(--sun)" ${S}/><path d="M12 8v8.5" fill="none" ${S}/>`,
+  bird: `<path d="M5 14c1.5-4 5-6 9-5.5 2 .3 3.6 1.5 4.5 3.2l2-.2-1.4 1.6c-.4 3.2-3 5.4-6.6 5.4-3 0-5.2-1.5-6.5-3.5l-2.5 1 .5-2z" fill="var(--sky-deep)" ${S}/><circle cx="15.4" cy="11.4" r=".9" fill="var(--ink)"/>`,
+  moon: `<path d="M15.8 4.4a7.8 7.8 0 1 0 3.8 14.4 6.4 6.4 0 0 1-3.8-14.4z" fill="var(--sun)" ${S}/>`,
+  sunset: `<path d="M4 17.5h16" fill="none" ${S}/><path d="M6.5 17.5a5.5 5.5 0 0 1 11 0z" fill="var(--clay)" ${S}/><path d="M12 7v2M6.2 9.8l1.4 1.4M17.8 9.8l-1.4 1.4" fill="none" ${S}/>`,
+  mist: `<path d="M7.5 10.5c0-2.4 2-4.2 4.5-4.2 2.2 0 4 1.4 4.4 3.4a3.2 3.2 0 0 1-.4 6.3H8a3 3 0 0 1-.5-5.5z" fill="var(--sky)" ${S}/><path d="M8.5 18.5v1.6M12 18.5v2.2M15.5 18.5v1.6" fill="none" stroke="var(--sky-deep)" stroke-width="1.8" stroke-linecap="round"/>`,
+  lantern: `<path d="M12 3v3" fill="none" ${S}/><rect x="7" y="6" width="10" height="12" rx="4.5" fill="var(--peach)" ${S}/><path d="M8.5 9.5h7M8.5 14.5h7" fill="none" stroke="var(--clay)" stroke-width="1.4"/><path d="M10 18h4v2h-4z" fill="var(--bark)" ${S}/>`,
+  chime: `<path d="M5 6h14" fill="none" ${S}/><path d="M8 6v8M12 6v10M16 6v7" fill="none" ${S}/><circle cx="8" cy="15.5" r="1.4" fill="var(--sun)" ${S}/><circle cx="12" cy="17.5" r="1.4" fill="var(--rose)" ${S}/><circle cx="16" cy="14.5" r="1.4" fill="var(--mint-deep)" ${S}/>`,
+  birdbath: `<ellipse cx="12" cy="8.5" rx="7.5" ry="2.6" fill="var(--sky)" ${S}/><path d="M9.6 11v7.5h4.8V11" fill="var(--paper)" ${S}/><path d="M7.5 18.5h9v2h-9z" fill="var(--hair)" ${S}/>`,
+  cat: `<path d="M7 18.5c-1.8 0-3-1.3-3-3 0-2.2 1.8-3.5 4.2-3.5 1.8 0 3.2.8 4 2.1.6-2.4 2.4-4.1 4.6-4.1l.4-2.8 2 1.8 2-1.8.4 2.8c1.2.9 1.4 2.6.8 4.2-.6 1.6-2.2 2.3-4.2 2.3z" fill="var(--peach)" ${S}/><path d="M16.2 12.6c.6.4 1.2.4 1.8 0M19.4 12.6c.6.4 1.2.4 1.8 0" fill="none" ${S}/>`,
   clock: `<circle cx="12" cy="12.5" r="8.4" fill="var(--sky)" ${S}/><path d="M12 8v4.6l3 1.8" fill="none" ${S} stroke-width="2"/><path d="M5 4.6l2.2-1.6M19 4.6l-2.2-1.6" fill="none" ${S}/>`,
   wave: `<circle cx="12" cy="12" r="9.2" fill="var(--mint)" ${S}/><path d="M5.6 10.4c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.4-1.2 3.2-.4M5.6 14.4c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.4-1.2 3.2-.4" fill="none" stroke="var(--green-deep)" stroke-width="1.8" stroke-linecap="round"/>`,
   shield: `<path d="M12 3l7.5 3v5.6c0 4.6-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.8-7.5-9.4V6z" fill="var(--mint)" ${S}/><path d="M8.6 12.2l2.4 2.4 4.4-4.6" fill="none" ${S} stroke-width="2"/>`,
+
+  // ---- comfort check-in ----
+  great: `<circle cx="12" cy="12" r="9.2" fill="var(--mint-deep)" ${S}/><path d="M8 9.6v.8M16 9.6v.8" fill="none" ${S} stroke-width="2.2"/><path d="M7.6 13.4a4.6 4.6 0 0 0 8.8 0z" fill="var(--paper)" ${S}/>`,
+  okay: `<circle cx="12" cy="12" r="9.2" fill="var(--sun)" ${S}/><path d="M8 9.6v.8M16 9.6v.8" fill="none" ${S} stroke-width="2.2"/><path d="M8.4 15h7.2" fill="none" ${S}/>`,
+  tense: `<circle cx="12" cy="12" r="9.2" fill="var(--rose)" ${S}/><path d="M7 9l2.4 1.2L7 11.4M17 9l-2.4 1.2 2.4 1.2" fill="none" ${S}/><path d="M7.6 15.8l1.5-1.4 1.5 1.4 1.4-1.4 1.4 1.4 1.5-1.4 1.5 1.4" fill="none" ${S}/>`,
 
   // ---- plants (each in the same clay pot) ----
   sprout: `<path d="M12 15V9.5" fill="none" ${S}/><path d="M12 11c-3.4 0-5.6-2.2-5.6-5.4 3.4 0 5.6 2.2 5.6 5.4z" fill="var(--green)" ${S}/><path d="M12 9.6c0-3 2-5 5.2-5 0 3-2 5-5.2 5z" fill="var(--mint-deep)" ${S}/>${pot}`,

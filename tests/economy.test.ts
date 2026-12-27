@@ -2,18 +2,33 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   act,
+  advanceFlow,
+  DAILY_HARVEST,
+  DECOR,
   DROP_EVERY_MS,
   dayKey,
   daysBefore,
   earnFromAligned,
+  FLOW_FIRST_MS,
+  FLOW_STEP_MS,
+  gardenTier,
   levelOf,
+  masteryLabel,
+  MIST_ACORNS,
+  MIST_COST,
   PLANTS,
+  plantBlooms,
+  plantStage,
+  QUESTS,
+  rebloomReward,
   settleSprint,
+  SKIES,
   sprintRewards,
   streakNow,
+  syncQuests,
   xpToNext,
 } from "../src/core/economy.ts";
-import { defaultState, withDefaults, type AppState } from "../src/core/state.ts";
+import { applyAdd, defaultState, withDefaults, type AppState } from "../src/core/state.ts";
 
 const NOW = 1_800_000_000_000;
 const TODAY = "2026-12-21";
@@ -137,4 +152,120 @@ test("state: old saves get plants, sprint and streak defaults", () => {
   assert.equal(s.activePlant, "sunny");
   assert.equal(s.sprint.minutes, 15);
   assert.equal(s.streak.count, 0);
+  assert.equal(s.flowMs, 0);
+  assert.equal(s.dailyQuests.waters, 0);
+});
+
+test("economy: Posture Flow awards Warm Flow at 5m, Golden Flow at 15m, and resets when broken", () => {
+  let o = advanceFlow(defaultState(), FLOW_FIRST_MS - 1000, false);
+  assert.equal(o.events.length, 0);
+  o = advanceFlow(o.state, 1000, false);
+  assert.equal(o.state.flowTier, 1);
+  assert.equal(o.state.drops, 1);
+  assert.equal(o.state.acorns, 2);
+  assert.equal(o.events[0].type, "flow-bonus");
+
+  // Reaching 15 min pays Golden Flow (+2 Drops, +5 Acorns)
+  o = advanceFlow(o.state, FLOW_STEP_MS - FLOW_FIRST_MS, false);
+  assert.equal(o.state.flowTier, 2);
+  assert.equal(o.state.drops, 3);
+  assert.equal(o.state.acorns, 7);
+  assert.equal(o.state.bestFlowMs, FLOW_STEP_MS);
+
+  // Slouching resets active flow but keeps bestFlowMs
+  const broken = advanceFlow(o.state, 0, true);
+  assert.equal(broken.state.flowMs, 0);
+  assert.equal(broken.state.flowTier, 0);
+  assert.equal(broken.state.bestFlowMs, FLOW_STEP_MS);
+});
+
+test("economy: Daily Quests pay once per day and unlock Daily Harvest when all 3 complete", () => {
+  const day = dayKey(new Date(NOW));
+  let s = { ...defaultState(), drops: 5 };
+  // 5 minutes sitting aligned -> completes 'sit' quest
+  s = applyAdd(s, { stats: { alignedMs: 5 * 60_000, trackedMs: 5 * 60_000 } }, day);
+  let q = syncQuests(s, day);
+  assert.equal(q.events.length, 1);
+  assert.equal(q.state.acorns, QUESTS[0].acorns);
+  assert.equal(q.state.drops, 5 + QUESTS[0].drops);
+  assert.deepEqual(syncQuests(q.state, day).events, [], "paid once");
+
+  // Water 3 times -> completes 'water' quest
+  s = q.state;
+  for (let i = 0; i < 3; i++) s = act(s, { type: "water" }, NOW, day).state;
+  q = syncQuests(s, day);
+  assert.ok(q.events.some((e) => e.type === "quest-done" && e.quest === "water"));
+
+  // Finish a sprint -> completes 'focus' AND triggers Daily Harvest!
+  s = act(q.state, { type: "sprint:start" }, NOW, day).state;
+  s = settleSprint(s, NOW + 15 * 60_000).state;
+  const final = syncQuests(s, day);
+  assert.ok(final.events.some((e) => e.type === "quest-done" && e.quest === "focus"));
+  assert.ok(final.events.some((e) => e.type === "quest-done" && e.harvest && e.acorns === DAILY_HARVEST.acorns));
+  assert.equal(final.state.dailyQuests.harvestClaimed, true);
+  assert.deepEqual(syncQuests(final.state, day).events, [], "harvest paid once");
+});
+
+test("economy: plant stages and Garden Life tiers progress with growth and blooms", () => {
+  assert.equal(plantStage(0).key, "seed");
+  assert.equal(plantStage(25).key, "sprout");
+  assert.equal(plantStage(60).key, "bud");
+  assert.equal(plantStage(100).key, "bloom");
+
+  let s = defaultState();
+  assert.equal(gardenTier(s).blooms, 0);
+  assert.equal(gardenTier(s).next?.blooms, 1);
+  s = { ...s, plants: { ...s.plants, sunny: { unlocked: true, growth: 100, completedAt: NOW } } };
+  assert.equal(gardenTier(s).blooms, 1);
+  assert.equal(gardenTier(s).current?.name, "First Flutter");
+});
+
+test("economy: Golden re-blooms grow completed plants again for scaling Acorns", () => {
+  let s: AppState = { ...defaultState(), drops: 30 };
+  for (let i = 0; i < PLANTS.sunny.waters; i++) s = act(s, { type: "water" }, NOW, TODAY).state;
+  assert.equal(plantBlooms(s.plants.sunny), 1);
+  const acornsAfterFirst = s.acorns;
+
+  // Start Golden (Lv. 2) re-bloom
+  const rb = act(s, { type: "rebloom", plant: "sunny" }, NOW, TODAY);
+  assert.equal(rb.events[0].type, "rebloomed");
+  assert.equal(rb.state.plants.sunny.growth, 0);
+  assert.equal(rb.state.plants.sunny.completedAt, NOW, "remains crowned on the shelf");
+  assert.equal(masteryLabel(2), "Golden");
+
+  // Water to 100% again -> pays 1.25x reward
+  s = rb.state;
+  for (let i = 0; i < PLANTS.sunny.waters; i++) s = act(s, { type: "water" }, NOW + 1000, TODAY).state;
+  assert.equal(plantBlooms(s.plants.sunny), 2);
+  assert.ok(s.acorns >= acornsAfterFirst + rebloomReward("sunny", 2));
+});
+
+test("economy: Mist turns spare Drops into Acorns & XP, and Decor/Skies unlock cleanly", () => {
+  // Cannot mist before at least 1 plant blooms
+  assert.deepEqual(act({ ...defaultState(), drops: 2 }, { type: "mist" }, NOW, TODAY).events, [{ type: "denied", reason: "locked" }]);
+
+  let s: AppState = {
+    ...defaultState(),
+    drops: 2,
+    acorns: 100,
+    plants: { ...defaultState().plants, sunny: { unlocked: true, growth: 100, completedAt: NOW, blooms: 1 } },
+  };
+  const misted = act(s, { type: "mist" }, NOW, TODAY);
+  assert.equal(misted.state.drops, 2 - MIST_COST);
+  assert.equal(misted.state.acorns, 100 + MIST_ACORNS);
+  assert.equal(misted.events[0].type, "misted");
+
+  // Buy decor and sky
+  s = act(misted.state, { type: "decor:buy", item: "cat" }, NOW, TODAY).state;
+  assert.ok(s.decor.includes("cat"));
+  assert.equal(s.acorns, 100 + MIST_ACORNS - DECOR.cat.cost);
+  assert.deepEqual(act(s, { type: "decor:buy", item: "cat" }, NOW, TODAY).events, [{ type: "denied", reason: "already-unlocked" }]);
+
+  // Need more acorns for sunset -> works when affordable and switches sky
+  s = { ...s, acorns: SKIES.sunset.cost };
+  s = act(s, { type: "sky:buy", sky: "sunset" }, NOW, TODAY).state;
+  assert.equal(s.gardenSky, "sunset");
+  assert.ok(s.unlockedSkies.includes("sunset"));
+  s = act(s, { type: "sky:select", sky: "morning" }, NOW, TODAY).state;
+  assert.equal(s.gardenSky, "morning");
 });

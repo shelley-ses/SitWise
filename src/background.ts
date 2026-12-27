@@ -7,8 +7,10 @@
 
 import type { BgMessage, Broadcast, EngineMessage, StartResult } from "./core/messages.ts";
 import type { PageMessage } from "./core/nudge.ts";
-import { act, dayKey, earnFromAligned, settleSprint, type GameEvent, type Outcome } from "./core/economy.ts";
-import { applyAdd, applyPatch, defaultState, readStored, writeStored, type AppState } from "./core/state.ts";
+import { act, advanceFlow, dayKey, earnFromAligned, settleSprint, syncQuests, type GameEvent, type Outcome } from "./core/economy.ts";
+import { awardBadges } from "./core/badges.ts";
+import { demoState } from "./core/demo.ts";
+import { applyAdd, applyPatch, clearDemo, defaultState, readReal, readStored, writeStored, type AppState } from "./core/state.ts";
 
 const OFFSCREEN_URL = "offscreen.html";
 
@@ -64,7 +66,11 @@ async function syncSprintAlarm(s: AppState) {
 }
 
 /** Commits an economy outcome. Important moments (a sprint finishing, a plant grown) are saved right away. */
-async function commitOutcome(o: Outcome) {
+async function commitOutcome(before: Outcome) {
+  const now = Date.now();
+  const q = syncQuests(before.state, dayKey(new Date(now)));
+  const won = awardBadges(q.state, now); // any change can complete a quest or badge
+  const o = { state: won.state, events: [...before.events, ...q.events, ...won.events] };
   const important = o.events.some((e) => e.type !== "drops-earned" && e.type !== "denied");
   await commit(o.state, important, o.events);
 }
@@ -79,6 +85,27 @@ async function settle() {
 chrome.alarms.onAlarm.addListener((a) => {
   if (a.name === SPRINT_ALARM) void settle();
 });
+
+// ---------- Demo Mode ----------
+/** Demo Mode plays in a separate save, so the real garden is exactly as you left it afterwards. */
+async function setDemo(on: boolean): Promise<AppState> {
+  const now = await getState();
+  if (now.settings.demoMode === on) return now;
+  await stopEngine();
+  clearTimeout(saveTimer);
+  if (on) {
+    const real = await getState();
+    await writeStored(real);
+    await commit(demoState(real.settings, Date.now(), dayKey(new Date())), true);
+  } else {
+    const real = await readReal();
+    const { settings } = await getState(); // preferences changed during the demo carry over
+    await commit({ ...real, settings: { ...settings, demoMode: false } }, true);
+    await clearDemo();
+    await settle(); // a real sprint may have ended meanwhile
+  }
+  return getState();
+}
 
 // ---------- Offscreen engine ----------
 let creating: Promise<void> | null = null;
@@ -155,7 +182,7 @@ async function setBadge(on: boolean) {
   await chrome.action.setTitle({ title: on ? "SitWise is keeping you company (camera on)" : "Open SitWise" });
 }
 
-// ---------- Hugo on the page you're reading, or a notification as a fallback ----------
+// ---------- Hugo's notification, and his bubble on the page you're reading ----------
 /**
  * Sends to the active tab, injecting the bubble script the first time.
  * Returns false when the page can't show it (chrome://, New Tab, the Web Store, or no tab at all).
@@ -188,12 +215,11 @@ async function chromeInFront(): Promise<boolean> {
 }
 
 /**
- * Where Hugo speaks up:
- *  - Chrome in front, normal page: the on-page bubble
- *  - Chrome in front, protected page: the side panel if it's open, otherwise a notification
- *  - another app in front: a notification (the bubble can't be seen there)
+ * Where Hugo speaks up when you slouch:
+ *  - a quiet system notification, wherever you are, including in Chrome
+ *  - his bubble too, if you're reading a normal web page
  */
-async function deliverNudge(msg: PageMessage, panelOpen: boolean) {
+async function deliverNudge(msg: PageMessage) {
   const { settings } = await getState();
   if (msg.action !== "show") {
     // Sitting back up or losing the pose: tidy away whatever is showing. A cheerful line only goes on the page.
@@ -201,9 +227,11 @@ async function deliverNudge(msg: PageMessage, panelOpen: boolean) {
     if (settings.pageNudges) await postToActiveTab(msg);
     return;
   }
-  const inFront = await chromeInFront();
-  const onPage = inFront && settings.pageNudges && (await postToActiveTab(msg));
-  if (onPage || (inFront && panelOpen) || !settings.osNudges) return;
+  if (settings.osNudges) await notify("You're slouching", msg.text);
+  if (settings.pageNudges && (await chromeInFront())) await postToActiveTab(msg);
+}
+
+async function notify(title: string, message: string) {
   // Clear first: on Windows, re-creating a notification whose id is still showing only updates it in the
   // Action Center, without a new pop-up, so every reminder after the first would go unseen.
   await chrome.notifications.clear(NOTE_ID).catch(() => {});
@@ -211,8 +239,8 @@ async function deliverNudge(msg: PageMessage, panelOpen: boolean) {
     .create(NOTE_ID, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon128.png"),
-      title: "You're slouching",
-      message: msg.text,
+      title,
+      message,
       contextMessage: "Hugo from SitWise",
       silent: true, // gentle: no sound
       priority: 0,
@@ -234,24 +262,38 @@ async function handle(msg: BgMessage): Promise<unknown> {
     case "state:get":
       return getState();
     case "state:patch": {
-      const immediate = msg.patch.baseline !== undefined;
-      await commit(applyPatch(await getState(), msg.patch), immediate);
+      const next = applyPatch(await getState(), msg.patch);
+      if (msg.patch.baseline === undefined) await commit(next);
+      else {
+        await commitOutcome({ state: next, events: [] }); // the first calibration earns a badge
+        await writeStored(state!);
+      }
       return state;
     }
     case "state:add": {
-      // Aligned time also fills the Drop jar, whether or not the side panel is open.
-      const o = earnFromAligned(applyAdd(await getState(), msg.add), msg.add.stats?.alignedMs ?? 0);
-      await commit(o.state, false, o.events);
+      // Aligned time fills the Drop jar and advances Posture Flow, whether or not the side panel is open.
+      const s = await getState();
+      if (msg.demo !== s.settings.demoMode) return; // a last batch from before Demo Mode was switched
+      const aligned = msg.add.stats?.alignedMs ?? 0;
+      const drops = earnFromAligned(applyAdd(s, msg.add, dayKey(new Date())), aligned);
+      const flow = advanceFlow(drops.state, aligned, !!msg.flowBroken);
+      await commitOutcome({ state: flow.state, events: [...drops.events, ...flow.events] });
       return;
     }
-    case "state:reset":
-      await commit(defaultState(), true);
+    case "state:reset": {
+      const { settings } = await getState();
+      await commit(settings.demoMode ? demoState(settings, Date.now(), dayKey(new Date())) : defaultState(), true);
       return state;
+    }
+    case "demo:set":
+      return setDemo(msg.on);
     case "game": {
       const o = act(await getState(), msg.action, Date.now(), dayKey(new Date()));
       await commitOutcome(o);
       return o.events;
     }
+    case "note:test":
+      return notify("Hoo! It works", "This is how I'll reach you when you're in another app.");
     case "engine:start":
       return startEngine();
     case "engine:stop":
@@ -267,7 +309,7 @@ async function handle(msg: BgMessage): Promise<unknown> {
       await stopEngine();
       return;
     case "page":
-      await deliverNudge(msg.msg, msg.panelOpen);
+      await deliverNudge(msg.msg);
       return;
   }
 }

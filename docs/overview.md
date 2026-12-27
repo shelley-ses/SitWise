@@ -12,7 +12,7 @@ Most posture tools act like hall monitors: red boxes, buzzing every ten seconds,
 
 - **On-device only.** Webcam frames never leave the browser. No analytics, no remote calls at runtime.
 - **Non-medical.** Every piece of text is framed as everyday desk awareness. A disclaimer is visible in the app (Settings) and on Devpost.
-- **Gentle.** Cues come from Hugo's speech bubble: in the side panel, or on the web page you're reading. Only when the bubble can't be seen (you're in another app, or on a Chrome page like New Tab) does Hugo send a quiet, silent system notification, and that can be turned off in Settings. Brief leans are ignored (see the drift filter), and Hugo speaks once per slouch, with at most one reminder a minute.
+- **Gentle.** Hugo speaks in his bubble in the side panel, with a quiet, silent system notification wherever you are, and a bubble on the web page you're reading. The notification and the page bubble can each be turned off in Settings. Brief leans are ignored (see the drift filter), and Hugo speaks once per slouch, with at most one reminder a minute.
 - **Everything persists locally** (`chrome.storage.local`).
 
 ## Pose tracking
@@ -62,11 +62,11 @@ First Calibration, 10-Minute Spark, 30-Minute Flow, Hour Hero, First Bloom, Gree
 
 ## Tabs
 
-1. **Home:** header (Drops, Acorns, help `?`), camera card (Start Camera, Calibrate Baseline, live Shoulder Tilt / Head Height / Status), Hugo bubble ("tap owl for tip", Try 30s Desk Reset), active plant card, Focus Sprint, Buddy Streak.
+The panel is kept calm: one header (logo, a Drops + Acorns chip, a settings button), a quiet text tab strip under it (Today · Garden · You), one main card per screen, and details only on demand. Design canvas: "SitWise side panel redesign" (claude.ai artifact, Dec 22).
+
+1. **Today:** camera card (camera off: sleeping Hugo and one Start camera button; camera on: a one-line status strip, e.g. "Sitting comfy · Tilt 2.1°", with your camera view, readout and Calibrate shown under it; tapping the strip folds the video away, and calibration prompts always show it), the plant card (Hugo's bubble on top, "tap Hugo for a tip", the plant, level and growth, Water, next-Drop time), Focus Sprint and Buddy Streak as two small tiles, Check in (hidden once done for the day), and 30s Desk Reset (+1 Drop, +5 Acorns).
 2. **Garden:** the 8 plants, unlock/select, Completed Shelf.
-3. **Badges:** the 10 awards, locked and unlocked.
-4. **Insights:** Aligned %, Filtered (brief leans ignored), Focus minutes. Ask Hugo (quick chips). 30s Desk Reset (+1 Drop, +5 Acorns). 1-tap Comfort Check-In (Great / Okay / Tense).
-5. **Settings:** grace period slider, chimes, mirror camera, landmark overlay toggle, Replay Guide, Reset Data, Camera Position Tip, non-medical disclaimer, and Demo Mode (simulated posture for judges without a webcam).
+3. **You:** today's numbers (Aligned %, leans ignored, focus minutes), 1-tap Comfort Check-In (Great / Okay / Tense), Ask Hugo chips, the 10 badges (locked and unlocked), then Settings: grace period slider, Hugo's nudges (web pages, notifications), camera (mirror, landmarks, camera position tip), chimes, Demo Mode (simulated posture for judges without a webcam, in its own garden, also offered under Start camera), Replay guide, Reset data, the non-medical disclaimer.
 
 ## Proposed on-device AI (stretch, after the core)
 
@@ -80,7 +80,7 @@ First Calibration, 10-Minute Spark, 30-Minute Flow, Hour Hero, First Bloom, Gree
 
 - [ ] One-line tagline
 - [ ] 2–3 minute demo video (real webcam tracking and live plant mirroring)
-- [ ] Demo Mode works without a webcam
+- [x] Demo Mode works without a webcam
 - [ ] Privacy statement (100% local, zero uploads)
 - [ ] Non-medical disclaimer in the app and on Devpost
-- [ ] Screenshots: Home, Garden, Badges, Insights, calibration prompt
+- [x] Screenshots: Home, Garden, Badges, Insights, calibration prompt (`docs/screenshots/`)

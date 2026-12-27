@@ -8,8 +8,8 @@ Status key: ✅ done · 🔨 in progress · ⏳ not started
 | 0. Foundations | Dec 21 | Docs, Vite + TS + MV3 scaffold, side panel opens, setup page grants the camera | ✅ (built; check in Chrome) |
 | 1. Vision core | Dec 21 | MediaPipe bundled; live tilt/head height; upright prompt; 2 s calibration; drift filter; status | 🔨 code done, needs a live webcam test |
 | 2. Home loop | Dec 22 | Hugo bubbles and moods; Drops tick; active plant grows/droops; Focus Sprint; Buddy Streak | 🔨 code done Dec 21, needs a browser check |
-| 3. Other tabs | Dec 22 | Garden (8 plants, unlock, shelf), Badges (10), Insights (stats, Ask Hugo chips, Desk Reset, Check-In), Settings, Demo Mode | ⏳ |
-| 4. Tune and package | Dec 23 | Thresholds across lighting; full test pass; icons; zip for judges; screenshots | ⏳ |
+| 3. Other tabs | Dec 22 | Garden (8 plants, unlock, shelf), Badges (10), Insights (stats, Ask Hugo chips, Desk Reset, Check-In), Settings, Demo Mode | ✅ (built and checked in Edge Dec 22) |
+| 4. Tune and package | Dec 23 | Thresholds across lighting; full test pass; icons; zip for judges; screenshots | 🔨 zip, screenshots and browser check done Dec 22; thresholds need a live webcam |
 | — | Dec 24–25 | Off 🎄 | — |
 | 5. Story | Dec 26 | 2–3 min demo video, README, Devpost write-up | ⏳ |
 | 6. Submit | Dec 27 | Verify links, video visibility and Demo Mode; submit | ⏳ |
@@ -24,7 +24,7 @@ Status key: ✅ done · 🔨 in progress · ⏳ not started
 - [x] Toolbar icon opens the side panel; first install opens the setup tab
 - [x] Icons generated from Hugo's art by `scripts/make-hugo.py` (was `scripts/make-icons.mjs`)
 - [ ] Verified by loading `dist/` unpacked in Chrome
-- **Done when:** loading `dist/` unpacked shows the side panel with 5 tab buttons.
+- **Done when:** loading `dist/` unpacked shows the side panel with its tabs (3 since the Dec 22 redesign: Today, Garden, You).
 
 ### Phase 1: Vision core
 - [x] `scripts/copy-assets.mjs` bundles the WASM files and model
@@ -48,7 +48,19 @@ Status key: ✅ done · 🔨 in progress · ⏳ not started
 - **Done when:** sitting aligned earns Drops, watering grows the active plant, slouching droops it, a sprint completes with rewards, and Hugo reacts.
 
 ### Phase 3: Other tabs
+- [x] Dec 22 declutter redesign: 5 tabs → 3 (Today, Garden, You; Badges, Insights and Settings live under You), text tab strip at the top, camera card → status strip with the video under it (foldable), Hugo speaks from the plant card, sprint and streak as tiles, settings grouped in disclosures, 1.5px borders with the hard shadow only on the plant card, `--ink-soft` darkened to #6e5f54 for contrast. Checked in a headless render at 380px (camera off, live, details open, You).
+- [x] Garden tab (`ui/garden-tab.ts`): unlock, select, Completed Shelf
+- [x] Badges (`core/badges.ts`): awarded by the worker after any change, paid once; tap one to see its goal
+- [x] You tab (`ui/you-tab.ts`): numbers are now really today's (they used to be all-time), Comfort Check-In, Ask Hugo (local answers from your own numbers)
+- [x] 30s Desk Reset (`ui/desk-reset.ts`): pays only after the full 30 s; tracking and nudges pause meanwhile
+- [x] Chimes (off by default) and Demo Mode (`core/demo.ts`): simulated person, 6× time, its own save, pose buttons
+- [ ] Browser check of the redesign by hand: calibration prompts open the camera details, Stop camera, sprint customize form, check-in hides after use
 - **Done when:** every element listed in `overview.md` → Tabs exists and persists across a panel reload.
 
 ### Phase 4: Tune and package
+- [x] `npm run check:browser`: loads `dist/` into throwaway Edge/Chrome profiles and plays through Demo Mode, the Garden, badges, Desk Reset, a sprint with the panel closed, the page bubble and system notification, and the real engine starting on a fake camera. Also takes the screenshots in `docs/screenshots/`.
+- [x] `npm run package`: `sitwise-<version>.zip` for the judges, with a short how-to inside
+- [ ] Thresholds with a real person and webcam, in bright, dim and backlit rooms (needs a human)
+- [ ] By hand in Chrome: Hugo's bubble on a web page, the system notification, the chime
+- [ ] Load the zip into a fresh Chrome profile once
 - **Done when:** a fresh Chrome profile can load the zip, run Demo Mode, and pass the Submission checklist items that can be done in the app.
