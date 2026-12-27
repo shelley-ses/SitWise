@@ -1,5 +1,4 @@
-// The garden economy: Drops, Acorns, plants, levels, Focus Sprints and the Buddy Streak.
-// Pure rules (no DOM, no Chrome APIs). The service worker applies them; the side panel shows the events.
+// Garden rules: no DOM or Chrome APIs. The service worker applies them, the side panel shows the events.
 
 import {
   countStats,
@@ -23,7 +22,6 @@ import {
 
 export { dayKey, daysBefore };
 
-// ---------- Tuning ----------
 /** Aligned time that earns one Water Drop. */
 export const DROP_EVERY_MS = 60_000;
 /** Uninterrupted aligned time milestones: 5 min (Warm Flow), then 15m, 30m, 45m... (Golden Flow). */
@@ -92,7 +90,7 @@ export interface GardenMilestone {
   unlock: string;
 }
 
-/** Living details that appear inside the Garden diorama as more plants reach 100% bloom. */
+/** Visitors that appear in the Garden as more plants bloom. */
 export const GARDEN_LIFE: readonly GardenMilestone[] = [
   { blooms: 1, name: "First Flutter", unlock: "Monarch butterfly visitor" },
   { blooms: 2, name: "Sunlit Sill", unlock: "Golden sunbeams & clover" },
@@ -148,7 +146,6 @@ export const SKIES: Record<SkyId, SkyInfo> = {
   starry: { id: "starry", name: "Starry Night", note: "Crescent moon & cozy stars", cost: 90 },
 };
 
-// ---------- Actions and events ----------
 export type GameAction =
   | { type: "water" }
   | { type: "select"; plant: PlantId }
@@ -197,7 +194,6 @@ export interface Outcome {
   events: GameEvent[];
 }
 
-// ---------- Levels ----------
 /** XP needed to go from level L to L + 1. */
 export const xpToNext = (level: number) => 40 + 20 * (level - 1);
 
@@ -225,7 +221,6 @@ export function streakNow(st: Streak, today: string): number {
   return st.lastDay === today || st.lastDay === daysBefore(today, 1) ? st.count : 0;
 }
 
-// ---------- Drops & Posture Flow from aligned time ----------
 /** Turns aligned time (from the engine's stats) into Water Drops. Runs with the side panel closed, too. */
 export function earnFromAligned(s: AppState, alignedMs: number): Outcome {
   if (!(alignedMs > 0)) return { state: s, events: [] };
@@ -251,7 +246,7 @@ export function nextFlowInfo(flowMs: number, flowTier: number) {
   };
 }
 
-/** Continuous aligned sitting without slouching earns Posture Flow bonuses (brief filtered leans keep the flow alive!). */
+/** Continuous aligned sitting without slouching earns Posture Flow bonuses; brief filtered leans keep it going. */
 export function advanceFlow(s: AppState, alignedMs: number, broken: boolean): Outcome {
   let flowMs = broken ? 0 : s.flowMs || 0;
   let flowTier = broken ? 0 : s.flowTier || 0;
@@ -277,7 +272,6 @@ export function advanceFlow(s: AppState, alignedMs: number, broken: boolean): Ou
   return { state: next, events };
 }
 
-// ---------- Daily Quests ----------
 export interface QuestInfo {
   id: QuestId;
   title: string;
@@ -341,7 +335,6 @@ export function syncQuests(s: AppState, today: string): Outcome {
   return events.length ? { state: next, events } : { state: s, events };
 }
 
-// ---------- Plants ----------
 function nextGrowable(s: AppState, after: PlantId): PlantId | null {
   const start = PLANT_IDS.indexOf(after);
   for (let i = 1; i <= PLANT_IDS.length; i++) {
@@ -444,7 +437,6 @@ function selectSky(s: AppState, sky: SkyId): Outcome {
   return { state: { ...s, gardenSky: sky }, events: [{ type: "sky-selected", sky }] };
 }
 
-// ---------- Focus Sprint ----------
 export const clampMinutes = (m: number) => Math.min(SPRINT_MAX, Math.max(SPRINT_MIN, Math.round(Number.isFinite(m) ? m : 15)));
 export const cleanLabel = (l: string) => l.replace(/\s+/g, " ").trim().slice(0, 24) || "Focus";
 
@@ -486,7 +478,6 @@ function sprintStart(s: AppState, now: number): Outcome {
   return { state: { ...s, sprint }, events: [{ type: "sprint-started", label: sp.label, minutes: sp.minutes }] };
 }
 
-// ---------- Buddy Streak ----------
 function checkIn(s: AppState, today: string): Outcome {
   const st = s.streak;
   if (st.lastDay === today) return deny(s, "checked-in");
@@ -498,7 +489,6 @@ function checkIn(s: AppState, today: string): Outcome {
   return { state, events };
 }
 
-// ---------- Desk Reset ----------
 /** The worker holds the start time, so the reward needs the full 30 seconds (with a second of slack for timers). */
 function finishReset(s: AppState, now: number, today: string): Outcome {
   const { startedAt, done } = s.deskReset;
@@ -521,7 +511,6 @@ export function resetRunning(s: AppState, now: number): boolean {
   return at !== null && now >= at && now - at < RESET_MS + 2000;
 }
 
-// ---------- Entry point ----------
 function deny(s: AppState, reason: DenyReason): Outcome {
   return { state: s, events: [{ type: "denied", reason }] };
 }

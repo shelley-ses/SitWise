@@ -1,21 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-web>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Keeps the "never uploaded" promise: the browser blocks every request to another server (MediaPipe tries to log usage). -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:" />
     <title>SitWise · Live Interactive Demo</title>
     <link rel="stylesheet" href="../styles.css" />
+    <style>
+      /* The page around this already shows the logo, so the counters share a row with the tabs */
+      .header :is(.logo, h1) { display: none; }
+      .header { position: absolute; right: 16px; top: 0; padding-top: 9px; z-index: 1; }
+      .tabs { padding-top: 10px; }
+      .coin-k { font-weight: 400; color: var(--ink-soft); }
+      .sleepy-owl { margin-top: 14px; }
+
+      /* Before calibration: one thing to do, next to the plant that's waiting */
+      .first-run .wallet { display: none; }
+      .first-run:has([data-panel="home"]:not([hidden])) :is(.header, .tabs) { display: none; }
+      .first-run:has([data-panel="home"]:not([hidden])) { padding-top: 16px; }
+      .app.first-run .plant-card > .plant-stage { display: grid; flex: 1; min-height: 160px; }
+      .app.first-run .plant-card > .plant-head { display: flex; }
+      .first-run .plant-art { --grow: 1 !important; }
+      .first-run #plant-meta { display: none; }
+      .first-run .plant-card::after { content: "Your first plant. It perks up and droops with you."; color: var(--ink-soft); }
+      .first-run:has(.cam-card:not(.live)) .plant-card .hugo { display: none; }
+
+      @media (min-width: 700px) {
+        [data-panel="home"]:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+        .first-run [data-panel="home"]:not([hidden]) { grid-template-columns: 370px 1fr; }
+        .first-run .plant-card { align-self: stretch; }
+        [data-panel="garden"], [data-panel="you"] { width: 100%; max-width: 640px; margin: 0 auto; }
+      }
+      /* Wide enough for everything at once: camera, plant, then the small cards */
+      @media (min-width: 900px) {
+        .app:not(.first-run) [data-panel="home"]:not([hidden]) { grid-template-columns: 1.1fr 1.1fr 1fr; grid-template-rows: auto auto 1fr; }
+        .app:not(.first-run) :is(.cam-card, .plant-card) { grid-row: 1 / 4; }
+        .app:not(.first-run) .cam-card { grid-column: 1; }
+        .app:not(.first-run) .plant-card { grid-column: 2; }
+        .app:not(.first-run) :is(.tiles, .quests-card, .daily) { grid-column: 3; }
+      }
+    </style>
   </head>
   <body>
     <div class="app">
       <header class="header">
-        <img class="logo" src="./icons/icon48.png" alt="" />
-        <h1>SitWise</h1>
+        <img class="logo" src="./icons/icon128.png" alt="" />
+        <h1 class="wordmark"><span class="sit">Sit</span><span class="wise">Wise</span></h1>
         <span class="spacer"></span>
         <div class="wallet">
-          <span class="coin" title="Water Drops"><span class="i" data-icon="drop"></span><span id="drops">0</span></span>
+          <span class="coin" title="Water Drops"><span class="i" data-icon="drop"></span><span id="drops">0</span><span class="coin-k">water</span></span>
           <span class="sep" aria-hidden="true"></span>
-          <span class="coin" title="Acorns"><span class="i" data-icon="acorn"></span><span id="acorns">0</span></span>
+          <span class="coin" title="Acorns"><span class="i" data-icon="acorn"></span><span id="acorns">0</span><span class="coin-k">acorns</span></span>
         </div>
         <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings"><span class="i" data-icon="gear"></span></button>
       </header>
@@ -27,11 +63,11 @@
       </nav>
 
       <div class="demo-bar" id="demo-bar" hidden>
-        <span><b>Web Demo.</b> Simulated posture, 6× faster. Try Slouch, Water, or Garden!</span>
-        <button class="btn" id="demo-exit">Exit</button>
+        <span><b>Demo Mode.</b> A pretend person, 6× faster.</span>
+        <button class="btn" id="demo-exit">Use my webcam</button>
       </div>
 
-      <!-- TODAY -->
+      <!-- Today -->
       <section data-panel="home" class="panel stack">
         <div class="card cam-card" id="cam-card">
           <div class="cam-off" id="cam-off">
@@ -43,7 +79,7 @@
             <p class="muted" id="ph-sub">Start the camera and your plant grows while you sit comfy. Video never leaves this computer.</p>
             <div class="spinner" aria-hidden="true"></div>
             <button class="btn go block big" id="cam-toggle"><span class="i sm" data-icon="play"></span><span id="cam-toggle-text">Start camera</span></button>
-            <button class="link" id="demo-try">No webcam? Try Demo Mode</button>
+            <button class="btn block big" id="demo-try" style="justify-content: center">Try it without a camera</button>
           </div>
 
           <div class="strip" id="strip">
@@ -195,12 +231,15 @@
         </div>
       </section>
 
-      <!-- GARDEN -->
+      <!-- Garden -->
       <section data-panel="garden" hidden class="panel stack">
         <div class="card hero garden-scene-card" id="garden-scene-card">
           <div class="row between">
-            <div class="section-k">Your living garden</div>
-            <span class="muted" id="shelf-count">0 of 8</span>
+            <div><span class="section-k">My garden</span> <span class="muted" id="shelf-count">0 of 8</span></div>
+            <details class="menu sky-menu" id="sky-menu">
+              <summary aria-label="Change the sky"><span class="menu-now" id="sky-now"></span><span class="chev" aria-hidden="true"></span></summary>
+              <div class="menu-list" id="garden-skies"></div>
+            </details>
           </div>
           <div class="garden-diorama" id="garden-diorama" data-posture="idle" data-sky="morning">
             <div class="diorama-sky" id="diorama-sky" aria-hidden="true"></div>
@@ -209,13 +248,13 @@
             <div class="shelf" id="shelf"></div>
           </div>
           <div class="garden-foot">
-            <div class="muted" id="garden-caption">Sit comfy to earn Drops, then grow plants into your garden.</div>
-            <div class="row between garden-actions-row">
-              <div class="garden-life-pill" id="garden-life-next"></div>
-              <button class="btn primary mist-btn" id="mist-btn" hidden title="Shower your Living Garden: -1 Drop for +2 Acorns and +10 XP">
+            <div class="row between">
+              <div class="muted" id="garden-caption">Sit comfy to earn Drops, then grow plants into your garden.</div>
+              <button class="mist-btn" id="mist-btn" hidden title="Mist your garden: 1 Drop for +2 Acorns and +10 XP" aria-label="Mist your garden for 1 Drop">
                 <span class="i sm" data-icon="mist"></span>Mist · 1<span class="i sm" data-icon="drop"></span>
               </button>
             </div>
+            <div class="garden-life" id="garden-life-next"></div>
           </div>
         </div>
 
@@ -235,15 +274,14 @@
 
         <div class="card" id="garden-shop-card">
           <div class="row between">
-            <div class="section-k">Garden decor &amp; skies</div>
+            <div class="section-k">Garden decor</div>
             <span class="muted">Spend Acorns anytime</span>
           </div>
-          <div class="chips skies-row" id="garden-skies"></div>
           <div class="decor-grid" id="garden-decor"></div>
         </div>
       </section>
 
-      <!-- YOU: insights, badges, settings -->
+      <!-- You -->
       <section data-panel="you" hidden class="panel stack">
         <div class="card">
           <div class="section-k">Today at your desk</div>
@@ -265,7 +303,10 @@
 
         <div class="card">
           <div class="section-k">Ask Hugo</div>
-          <div class="chips asks" id="asks"></div>
+          <details class="menu ask-menu" id="ask-menu">
+            <summary><span class="menu-now" id="ask-now">Pick a question</span><span class="chev" aria-hidden="true"></span></summary>
+            <div class="menu-list" id="asks"></div>
+          </details>
           <div class="hugo answer" hidden>
             <img class="answer-face" src="./hugo/hugo.png" alt="" />
             <div class="bubble" id="answer" aria-live="polite"></div>

@@ -1,39 +1,22 @@
-// In-browser Chrome extension shim so the real SitWise side panel runs interactively on the web without Chrome APIs.
-// Uses the real core engine (demo landmarks, DriftFilter, economy, quests, badges) at 6x Demo speed.
+// Stands in for the Chrome APIs so the real side panel can run on the landing page, with the visitor's own webcam or
+// the simulated person. Nothing is saved: reloading the page starts over.
 
 import { awardBadges } from "../core/badges.ts";
 import { autoPose, DEMO_ASPECT, DEMO_SPEED, demoLandmarks, demoState, glide, leanMs, type DemoBody, type DemoPose } from "../core/demo.ts";
 import { DriftFilter, type DriftReading } from "../core/drift.ts";
 import { act, advanceFlow, dayKey, earnFromAligned, resetRunning, settleSprint, syncQuests, type GameEvent, type Outcome } from "../core/economy.ts";
 import { LIVE_PORT, type BgMessage, type Broadcast, type DemoPoseMessage, type FrameMessage, type StartResult } from "../core/messages.ts";
-import { measure, measureHeadOnly } from "../core/metrics.ts";
-import { applyAdd, applyPatch, defaultState, withDefaults, type AppState, type Stats } from "../core/state.ts";
+import { CameraStartError, openCamera } from "../core/camera.ts";
+import { measure, measureHeadOnly, type Landmark } from "../core/metrics.ts";
+import type { PoseTracker } from "../core/pose.ts";
+import { applyAdd, applyPatch, defaultState, type AppState, type Stats } from "../core/state.ts";
 
-const WEB_KEY = "sitwise:web-demo:v1";
+const fresh = (): AppState => ({ ...defaultState(), guideSeen: true }); // the page explains things, so skip the guide
 
-function loadInitial(): AppState {
-  try {
-    const raw = localStorage.getItem(WEB_KEY);
-    if (raw) {
-      const parsed = withDefaults(JSON.parse(raw) as Partial<AppState>);
-      return { ...parsed, settings: { ...parsed.settings, demoMode: true } };
-    }
-  } catch {
-    /* ignore storage errors */
-  }
-  return demoState(defaultState().settings, Date.now(), dayKey(new Date()));
-}
-
-function save(s: AppState) {
-  try {
-    localStorage.setItem(WEB_KEY, JSON.stringify(s));
-  } catch {
-    /* ignore quota errors */
-  }
-}
-
-let state: AppState = loadInitial();
-let running = true;
+let state: AppState = fresh();
+/** The visitor's own garden, kept aside while the simulated person plays. */
+let ownState: AppState = state;
+let running = false;
 let pose: DemoPose = "auto";
 let poseSince = performance.now();
 let lastFrame = performance.now();
@@ -43,7 +26,7 @@ let body: DemoBody = { slouch: 0, lean: 0 };
 let pending: Partial<Stats> = { alignedMs: 0, trackedMs: 0, filtered: 0 };
 let flowBroken = false;
 let lastFlowStatus: DriftReading["status"] = "no-pose";
-let ticker: ReturnType<typeof setInterval> | undefined;
+let ticker: Worker | undefined;
 
 const drift = new DriftFilter({ graceMs: state.settings.graceSec * 1000 });
 
@@ -57,7 +40,6 @@ function broadcast(msg: Broadcast) {
 
 function commit(next: AppState, events: GameEvent[] = []) {
   state = next;
-  save(next);
   broadcast({ to: "all", type: "state:changed", state: next });
   if (events.length) broadcast({ to: "all", type: "game:events", events });
 }
@@ -90,7 +72,6 @@ function stepFrame() {
   if (!running) return;
   const now = performance.now();
   const graceMs = state.settings.graceSec * 1000;
-  drift.setGraceMs(graceMs);
 
   if (pose === "lean" && now - poseSince > leanMs(graceMs)) {
     pose = "upright";
@@ -100,7 +81,13 @@ function stepFrame() {
   lastFrame = now;
 
   const lms = demoLandmarks(body, now);
-  const raw = measure(lms, DEMO_ASPECT);
+  onFrame(lms, DEMO_ASPECT, now, pose);
+}
+
+/** One tracked frame, from the webcam or (when `demo` is set) from the simulated person. Mirrors offscreen.ts. */
+function onFrame(lms: Landmark[] | undefined, aspect: number, now: number, demo?: DemoPose) {
+  drift.setGraceMs(state.settings.graceSec * 1000);
+  const raw = measure(lms, aspect);
   const headY = raw ? null : measureHeadOnly(lms);
   const reading = drift.update(raw, state.baseline, now, headY);
 
@@ -108,7 +95,7 @@ function stepFrame() {
   lastStatsAt = now;
   const stretching = resetRunning(state, Date.now());
   if (!stretching && state.baseline && reading.rel && reading.status !== "no-pose") {
-    const counted = dt * DEMO_SPEED;
+    const counted = demo ? dt * DEMO_SPEED : dt;
     pending.trackedMs! += counted;
     if (reading.status === "aligned") pending.alignedMs! += counted;
   }
@@ -129,47 +116,87 @@ function stepFrame() {
 
   const frameMsg: FrameMessage = {
     type: "frame",
-    lms: lms.map(({ x, y, visibility }) => ({ x, y, visibility })),
+    lms: lms ? lms.map(({ x, y, visibility }) => ({ x, y, visibility })) : null,
     raw,
     reading,
-    demo: pose,
   };
+  if (demo) frameMsg.demo = demo;
   for (const fn of portFrameListeners) fn(frameMsg);
 }
 
-function startEngine(): StartResult {
-  if (!state.settings.demoMode) {
-    return {
-      ok: false,
-      kind: "no-camera",
-      detail: "This web preview runs Demo Mode only. Download the Chrome extension for real webcam tracking!",
-    };
+let tracker: PoseTracker | undefined;
+
+const CAMERA_HELP: Record<CameraStartError["kind"], string> = {
+  permission: "the camera is blocked. Allow it from the icon in your address bar, then press Start again.",
+  "no-camera": "no camera found. Plug one in, or try Demo Mode.",
+  "in-use": "the camera is busy in another app.",
+  other: "the camera didn't open.",
+};
+
+async function startWebcam(): Promise<StartResult> {
+  if (!("MediaStreamTrackProcessor" in window)) {
+    return { ok: false, kind: "other", detail: "webcam tracking needs Chrome or Edge. Demo Mode works in any browser." };
+  }
+  try {
+    // Ask for the camera right after the click, before the few seconds it takes to load the pose model.
+    const asked = await openCamera();
+    asked.getTracks().forEach((t) => t.stop());
+    if (!tracker) {
+      const { PoseTracker } = await import("../core/pose.ts");
+      tracker = new PoseTracker((lms, aspect, now) => {
+        if (running) onFrame(lms, aspect, now);
+      });
+      tracker.onEnded = stopEngine;
+    }
+    await tracker.start();
+    return { ok: true };
+  } catch (err) {
+    console.error("SitWise: camera start failed", err);
+    const kind = err instanceof CameraStartError ? err.kind : "other";
+    const detail = err instanceof CameraStartError ? CAMERA_HELP[kind] : String(err);
+    // "permission" would make the panel point at the extension's setup tab, which doesn't exist here.
+    return { ok: false, kind: kind === "permission" ? "other" : kind, detail };
+  }
+}
+
+async function startEngine(): Promise<StartResult> {
+  const demo = state.settings.demoMode;
+  if (!demo) {
+    const res = await startWebcam();
+    if (!res.ok) return res;
+    if (state.settings.demoMode) {
+      tracker?.stop(); // switched to Demo Mode while the model was loading
+      return { ok: false, kind: "other", detail: "Demo Mode is on. Press Start demo." };
+    }
   }
   running = true;
   pose = "auto";
-  poseSince = performance.now();
-  lastFrame = performance.now();
+  poseSince = lastFrame = lastFlush = performance.now();
   lastStatsAt = 0;
-  lastFlush = performance.now();
   body = { slouch: 0, lean: 0 };
   flowBroken = false;
   lastFlowStatus = "no-pose";
   drift.reset();
-  clearInterval(ticker);
-  ticker = setInterval(stepFrame, 66);
+  ticker?.terminate();
+  if (demo) {
+    ticker = new Worker(new URL("../demo-ticker.ts", import.meta.url), { type: "module" }); // page timers get slowed down
+    ticker.onmessage = stepFrame;
+  }
   return { ok: true };
 }
 
 function stopEngine() {
   running = false;
-  clearInterval(ticker);
+  tracker?.stop();
+  ticker?.terminate();
   ticker = undefined;
   flushStats();
   broadcast({ to: "all", type: "engine:stopped" });
 }
 
 setInterval(settle, 1000);
-startEngine();
+
+const newDemo = () => demoState({ ...state.settings, demoMode: true }, Date.now(), dayKey(new Date()));
 
 async function handleMessage(msg: BgMessage): Promise<unknown> {
   settle();
@@ -184,18 +211,19 @@ async function handleMessage(msg: BgMessage): Promise<unknown> {
       else commitOutcome({ state: next, events: [] });
       return state;
     }
-    case "state:reset": {
-      const fresh = demoState({ ...state.settings, demoMode: true }, Date.now(), dayKey(new Date()));
-      commit(fresh);
+    case "state:reset":
+      commit(state.settings.demoMode ? newDemo() : { ...fresh(), settings: state.settings });
+      drift.reset();
       return state;
-    }
     case "demo:set": {
-      if (msg.on) {
-        commit(demoState({ ...state.settings, demoMode: true }, Date.now(), dayKey(new Date())));
-        return state;
-      }
+      if (msg.on === state.settings.demoMode) return state;
       stopEngine();
-      commit({ ...state, settings: { ...state.settings, demoMode: false } });
+      if (msg.on) {
+        ownState = state;
+        commit(newDemo());
+      } else {
+        commit({ ...ownState, settings: { ...state.settings, demoMode: false } });
+      }
       return state;
     }
     case "game": {
@@ -219,6 +247,7 @@ async function handleMessage(msg: BgMessage): Promise<unknown> {
 const chromeShim = {
   runtime: {
     lastError: null,
+    getURL: (path: string) => new URL(path, location.href).href,
     sendMessage(msg: BgMessage) {
       return handleMessage(msg);
     },
@@ -260,3 +289,10 @@ const chromeShim = {
 };
 
 (globalThis as unknown as { chrome: unknown }).chrome = chromeShim;
+
+// The panel checks the permission first and sends people to the extension's setup tab when it isn't granted yet.
+// A web page can just ask, so let the panel go ahead; startWebcam handles a refusal.
+const query = navigator.permissions?.query.bind(navigator.permissions);
+if (query) {
+  navigator.permissions.query = async (d) => ((d.name as string) === "camera" ? ({ state: "granted" } as PermissionStatus) : query(d));
+}

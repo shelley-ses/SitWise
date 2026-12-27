@@ -66,7 +66,7 @@ test("stats: today starts from zero on a new day while all-time keeps counting",
   assert.equal(todayStats(s, "2026-12-23").alignedMs, 0);
 });
 
-test("state: saves from before Phase 3 get badges, comfort, desk reset and today", () => {
+test("state: older saves get badges, comfort, desk reset and today", () => {
   const { badges, comfort, deskReset, today, ...old } = defaultState();
   const s = withDefaults(old as AppState);
   assert.deepEqual([s.badges, s.comfort, s.deskReset, s.today], [badges, comfort, deskReset, today]);

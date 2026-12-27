@@ -1,10 +1,9 @@
-// You: today's numbers, the Comfort Check-In, Ask Hugo, and badges.
-
 import { BADGES } from "../core/badges.ts";
 import { dayKey, PLANTS, type GameAction } from "../core/economy.ts";
 import { todayStats, type AppState, type BadgeId, type Feel } from "../core/state.ts";
 import { replay } from "./hugo.ts";
 import { icon, type IconName } from "./icons.ts";
+import { mountMenu } from "./menu.ts";
 
 export const BADGE_ICON: Record<BadgeId, IconName> = {
   calibration: "target",
@@ -58,7 +57,7 @@ const QUESTIONS: { q: string; a: (s: AppState) => string }[] = [
     },
   },
   { q: "Why does my plant droop?", a: (s) => `It copies you. If you slouch for longer than ${s.settings.graceSec} seconds it droops too, and it perks up as soon as you do. It never loses growth.` },
-  { q: "How do I earn Acorns?", a: () => "Stay in Posture Flow (5m+ steady sitting), finish Today's Goals, run Focus Sprints, do Desk Resets, check in daily, and bloom plants!" },
+  { q: "How do I earn Acorns?", a: () => "Sit steadily for 5 minutes, or finish a goal, sprint or Desk Reset. Daily check-ins and blooming plants pay too." },
   { q: "A comfier desk?", a: () => "Try the top of your screen near eye level, feet flat on the floor, and elbows resting easy. Small changes, one at a time." },
   { q: "Who sees my camera?", a: () => "Only me, right here on this computer. Nothing is recorded, and nothing is sent anywhere." },
 ];
@@ -90,11 +89,11 @@ export function mountYouTab(act: (a: GameAction) => void) {
     replay(btn, "bump");
   });
 
-  els.asks.innerHTML = QUESTIONS.map((x, i) => `<button class="chip" data-q="${i}" aria-pressed="false">${x.q}</button>`).join("");
-  els.asks.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-q]");
-    if (!btn || !s) return;
-    els.asks.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c === btn)));
+  els.asks.innerHTML = QUESTIONS.map((x, i) => `<button class="menu-item" data-q="${i}" aria-pressed="false">${x.q}</button>`).join("");
+  mountMenu($("ask-menu") as HTMLDetailsElement, (btn) => {
+    if (!s) return;
+    $("ask-now").textContent = btn.textContent;
+    els.asks.querySelectorAll(".menu-item").forEach((c) => c.setAttribute("aria-pressed", String(c === btn)));
     els.answer.textContent = QUESTIONS[Number(btn.dataset.q)].a(s);
     els.answer.parentElement!.hidden = false;
     replay(els.answer, "pop");

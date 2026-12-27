@@ -1,8 +1,8 @@
 // End-to-end check in a real browser: loads dist/ into a throwaway Chrome or Edge profile, plays through Demo Mode,
-// checks the rules that matter, and saves the Devpost screenshots to docs/screenshots/.
+// checks the rules that matter, and saves screenshots to docs/screenshots/.
 // The scenarios don't depend on each other, so each gets its own browser and they run side by side. The slowest takes
 // about 70 s, because it waits out a real 1-minute sprint.
-// Usage: npm run check:browser [-- play reset background camera nudge]   (set BROWSER=path/to/chrome.exe to choose the browser)
+// Usage: npm run check:browser [-- play firstrun permission reset background camera nudge]   (set BROWSER=path/to/chrome.exe to choose the browser)
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ mkdirSync(shots, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A throwaway browser with SitWise loaded, and its panel open in a tab. */
-async function launch() {
+async function launch({ allowCamera = true } = {}) {
   const profile = mkdtempSync(join(tmpdir(), "sitwise-check-"));
   // The pipe (fds 3 and 4) is needed for Extensions.loadUnpacked.
   const browser = spawn(
@@ -42,7 +42,6 @@ async function launch() {
       "--no-first-run",
       "--no-default-browser-check",
       "--use-fake-device-for-media-stream",
-      "--use-fake-ui-for-media-stream",
       "about:blank",
     ],
     { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
@@ -122,8 +121,10 @@ async function launch() {
   };
   try {
     const { id } = await cdp("Extensions.loadUnpacked", { path: dist });
+    const setCamera = (setting) => cdp("Browser.setPermission", { origin: `chrome-extension://${id}`, permission: { name: "camera" }, setting });
+    if (allowCamera) await setCamera("granted");
     const open = () => openPanel(`chrome-extension://${id}/sidepanel.html`);
-    return { p: await open(), open, close, problems, cdp, id, reload: () => cdp("Extensions.loadUnpacked", { path: dist }) };
+    return { p: await open(), open, close, problems, cdp, id, setCamera, reload: () => cdp("Extensions.loadUnpacked", { path: dist }) };
   } catch (err) {
     await close();
     throw err;
@@ -132,15 +133,23 @@ async function launch() {
 
 const tab = (p, name) => p.click(`[data-tab="${name}"]`);
 const status = (s) => `document.querySelector("#cam-card").dataset.status === "${s}"`;
+/** Saves a baseline directly, because the fake camera has no person in it to scan. */
+const calibrated = (p) =>
+  p.eval(`chrome.runtime.sendMessage({ to: "bg", type: "state:patch", patch: { baseline: { tiltDeg: 0, headRatio: 0.8, shoulderWidth: 0.4, takenAt: 1 } } })`);
 async function startDemo(p) {
+  if (await p.visible("#guide-dialog")) await p.click("#guide-skip");
   await p.click("#demo-try");
   await p.until(status("aligned"), "the demo starts and the simulated person is aligned");
 }
 
 const scenarios = {
 async play({ p }, step) {
+  assert.ok(await p.visible("#guide-dialog"), "the guide opens by itself the first time");
+  await p.shot("guide", false);
+  await p.click("#guide-skip");
+  assert.ok(!(await p.visible("#guide-dialog")), "Skip closes the guide");
   await p.shot("welcome");
-  step("a fresh profile loads the extension and the panel opens");
+  step("a fresh profile loads the extension and the panel opens with the guide");
   await p.click("#demo-try");
   await p.until("document.querySelector('#cam-card').classList.contains('live')", "the demo starts");
   await p.until(status("aligned"), "the simulated person is aligned");
@@ -210,12 +219,26 @@ async play({ p }, step) {
   assert.match(await p.text("#shelf-count"), /^1 of 8$/);
   await p.until("document.querySelector('#toast').hidden", "the toast leaves by itself");
   await p.shot("garden");
+  for (const w of [300, 380]) {
+    await p.width(w);
+    await p.click("#sky-menu summary");
+    assert.ok(await p.eval("(() => { const r = document.querySelector('#garden-skies').getBoundingClientRect(); return r.width > 0 && r.left >= 0 && r.right <= innerWidth; })()"), `the sky menu fits a ${w}px panel`);
+    assert.ok(await p.eval("document.querySelector('#mist-btn').getBoundingClientRect().height <= 32"), "Mist stays small");
+    await p.click("#sky-menu summary");
+  }
+  await p.click("#sky-menu summary");
+  await p.click('[data-sky="sunset"]');
+  await p.until("document.querySelector('#garden-diorama').dataset.sky === 'sunset'", "a new sky is unlocked from the menu");
+  assert.ok(!(await p.eval("document.querySelector('#sky-menu').open")), "picking closes the menu");
   step("the Garden unlocks and selects plants, and the shelf fills");
 
   await tab(p, "you");
   await p.click('[data-feel="great"]');
   await p.until("document.querySelector('#feel-last').textContent.startsWith('Last: Great')", "the comfort check-in is kept");
+  await p.click("#ask-menu summary");
+  await p.click("#ask-menu summary");
   for (let i = 0; i < 6; i++) {
+    await p.click("#ask-menu summary");
     await p.click(`[data-q="${i}"]`);
     assert.ok((await p.text("#answer")).length > 20);
   }
@@ -254,10 +277,51 @@ async reset({ p }, step) {
   step("a Desk Reset pays only when finished, and pauses tracking");
 },
 
+async firstrun({ p, open }, step) {
+  const locked = async (q) => !(await q.visible("#water")) && !(await q.visible("#checkin")) && (await q.eval("document.querySelector('[data-tab=garden]').disabled"));
+  assert.ok(await locked(p), "the garden is closed before the first calibration");
+  for (let i = 0; i < 5; i++) {
+    if (i) await p.click("#guide-next");
+    for (const w of [300, 380]) {
+      await p.width(w);
+      assert.ok(await p.eval("(() => { const d = document.querySelector('#guide-dialog'); return d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight; })()"), `guide step ${i + 1} fits a ${w}px panel`);
+    }
+  }
+  assert.equal(await p.text("#guide-next"), "Start and calibrate");
+  await p.click("#guide-next");
+  await p.until("!document.querySelector('#ov-upright').hidden", "the guide leads into calibration", 40_000);
+  assert.ok(await locked(p), "still closed while calibrating");
+  await p.close();
+  p = await open();
+  await p.until("!document.querySelector('#ov-upright').hidden", "reopening the panel asks for calibration again");
+  assert.ok(!(await p.visible("#guide-dialog")), "the guide opens by itself only once");
+  step("the guide shows once and leads into calibration, which can't be dodged by reopening the panel");
+
+  await calibrated(p);
+  await p.until("!document.querySelector('[data-tab=garden]').disabled", "a baseline opens the garden");
+  assert.ok((await p.visible("#water")) && (await p.visible("#checkin")));
+  await tab(p, "you");
+  await p.click("#replay-guide");
+  assert.ok(await p.visible("#guide-dialog"));
+  for (let i = 0; i < 4; i++) await p.click("#guide-next");
+  assert.equal(await p.text("#guide-next"), "Got it");
+  await p.click("#guide-next");
+  step("calibrating opens everything, and Replay guide works");
+
+  await p.eval("window.confirm = () => true");
+  await p.click("#reset-data");
+  await p.until("document.querySelector('#guide-dialog').open", "Reset data starts over with the guide");
+  assert.ok(await locked(p), "and closes the garden again");
+  step("Reset data goes back to the first run");
+},
+
 async background({ p, open }, step) {
   // A real save, so we can prove Demo Mode leaves it alone.
+  await p.click("#guide-skip");
+  await calibrated(p);
+  await p.until("document.querySelector('#acorns').textContent === '5'", "First Calibration pays 5 Acorns");
   await p.click("#checkin");
-  await p.until("document.querySelector('#acorns').textContent === '2'", "the check-in pays 2 Acorns");
+  await p.until("document.querySelector('#acorns').textContent === '7'", "the check-in pays 2 Acorns");
   await p.eval(`chrome.runtime.sendMessage({ to: "bg", type: "state:patch", patch: { settings: { graceSec: 2 } } })`);
   const mine = await p.state();
   step("check-in works in the real garden");
@@ -366,6 +430,23 @@ async nudge({ p, open, cdp, id, reload }, step) {
   }
 },
 
+async permission({ p, cdp, setCamera }, step) {
+  const setupTabs = async () => (await cdp("Target.getTargets")).targetInfos.filter((t) => t.url.endsWith("/setup.html?ask")).length;
+  await p.click("#guide-skip");
+  await p.click("#cam-toggle");
+  await p.until("!document.querySelector('#ov-permission').hidden", "the panel explains that Chrome needs an OK");
+  for (let i = 0; i < 20 && !(await setupTabs()); i++) await sleep(150);
+  assert.equal(await setupTabs(), 1, "the setup tab opens by itself");
+  await p.click("#open-setup");
+  await sleep(1000);
+  assert.equal(await setupTabs(), 1, "and is reused");
+  await setCamera("granted");
+  await p.until("document.querySelector('#cam-card').classList.contains('live') && !document.querySelector('#ov-upright').hidden", "allowing it starts the camera", 40_000);
+  await p.until("document.querySelector('#video').videoWidth > 0 && !document.querySelector('#video').paused", "the video plays");
+  assert.ok(await p.eval("document.querySelector('#ov-upright').getBoundingClientRect().top - document.querySelector('#video').getBoundingClientRect().top > 180"), "the video isn't covered by the card");
+  step("without permission, Start opens the prompt tab, and allowing it starts the camera with the video in view");
+},
+
 async camera({ p }, step) {
   await p.click("#cam-toggle");
   await p.until("document.querySelector('#cam-card').classList.contains('live')", "MediaPipe loads and a (fake) camera starts", 40_000);
@@ -384,7 +465,7 @@ const results = await Promise.all(
     const at = () => `${((Date.now() - t0) / 1000).toFixed(0)}s`;
     let app;
     try {
-      app = await launch();
+      app = await launch({ allowCamera: name !== "permission" });
       await scenarios[name](app, (s) => console.log(`✔ [${name} ${at()}] ${s}`));
       assert.deepEqual(app.problems, [], "uncaught errors in the panel");
       return true;

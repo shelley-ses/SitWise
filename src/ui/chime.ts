@@ -1,5 +1,3 @@
-// A soft two-note chime for good moments. Synthesised, so there's no sound file to load. Never used for slouching.
-
 let ctx: AudioContext | null = null;
 
 export function chime() {

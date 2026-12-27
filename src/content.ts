@@ -1,6 +1,5 @@
-// On-page Hugo bubble. The side panel injects this into the active tab only when Hugo needs to speak.
-// It has no runtime imports, because Chrome runs injected files as classic scripts and they can't load shared chunks.
-// It reads nothing from the page and sends nothing anywhere. It only draws a small bubble in a closed shadow root.
+// On-page Hugo bubble, injected into the active tab when he needs to speak.
+// No runtime imports: Chrome runs injected files as classic scripts, which can't load shared chunks.
 
 import type { PageMessage } from "./core/nudge.ts";
 
@@ -23,30 +22,30 @@ function install() {
   .wrap {
     position: fixed; right: 20px; bottom: 20px; z-index: 2147483647;
     display: flex; align-items: flex-end; gap: 10px; max-width: min(340px, calc(100vw - 40px));
-    font: 700 14px/1.4 "Nunito Variable", "Nunito", "Segoe UI", system-ui, sans-serif; color: #3b2f28;
+    font: 400 14px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: #3b2f28;
     opacity: 0; transform: translateY(12px) scale(0.96); transform-origin: bottom right;
     transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
     pointer-events: none;
   }
   .wrap.on { opacity: 1; transform: none; pointer-events: auto; }
   .bubble {
-    position: relative; background: #fffbf4; border: 2px solid #3b2f28; border-radius: 14px;
-    padding: 8px 30px 9px 12px; box-shadow: 3px 3px 0 #3b2f28; cursor: pointer;
+    position: relative; background: #fffbf4; border: 1px solid #3b2f28; border-radius: 14px;
+    padding: 8px 30px 9px 12px; box-shadow: 0 4px 16px rgba(59, 47, 40, 0.16); cursor: pointer;
   }
   .bubble::after {
     content: ""; position: absolute; right: -8px; bottom: 16px; width: 12px; height: 12px; background: #fffbf4;
-    border-right: 2px solid #3b2f28; border-top: 2px solid #3b2f28; transform: rotate(45deg);
+    border-right: 1px solid #3b2f28; border-top: 1px solid #3b2f28; transform: rotate(45deg);
   }
-  .who { display: block; color: #3f7d4e; font-weight: 900; font-size: 12px; }
+  .who { display: block; color: #3f7d4e; font-weight: 600; font-size: 12px; }
   .close {
     all: unset; position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 6px;
-    display: grid; place-items: center; cursor: pointer; color: #8a7a6e;
+    display: grid; place-items: center; cursor: pointer; color: #6e5f54;
   }
   .close:hover, .close:focus-visible { background: #f7efe1; color: #3b2f28; }
   .close svg { width: 12px; height: 12px; }
   .face {
-    flex: none; width: 58px; height: 58px; border: 2px solid #3b2f28; border-radius: 18px; background: #fde2c8;
-    display: grid; place-items: center; box-shadow: 3px 3px 0 #3b2f28; overflow: hidden;
+    flex: none; width: 58px; height: 58px; border: 1px solid #3b2f28; border-radius: 18px; background: #fde2c8;
+    display: grid; place-items: center; box-shadow: 0 4px 16px rgba(59, 47, 40, 0.16); overflow: hidden;
   }
   .face img { width: 52px; height: 52px; object-fit: contain; margin-top: 4px; }
   .wrap.on .face { animation: tilt 2.4s ease-in-out infinite; }

@@ -1,7 +1,5 @@
-// App state: one versioned object in chrome.storage.local.
-//
-// The service worker is the only writer (src/background.ts). The side panel and the offscreen engine send it
-// patches and counter additions. That way two contexts never overwrite each other's saves.
+// Only the service worker writes storage. Other contexts send it patches and counter additions,
+// so they can't overwrite each other's saves.
 
 import type { Baseline } from "./metrics.ts";
 
@@ -249,8 +247,6 @@ export function daysBeforeKey(day: string, n: number): string {
 export function applyAdd(s: AppState, a: StateAdd, day: string): AppState {
   return { ...countStats(s, a.stats, day), drops: fin(s.drops) + fin(a.drops), acorns: fin(s.acorns) + fin(a.acorns) };
 }
-
-// ---------- Storage (service worker only) ----------
 
 export async function readStored(): Promise<AppState> {
   const got = await chrome.storage.local.get([STORAGE_KEY, DEMO_KEY]);

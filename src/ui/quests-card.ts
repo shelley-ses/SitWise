@@ -1,5 +1,3 @@
-// Today → Today's Goals: 3 daily posture & garden quests plus a Daily Harvest bonus.
-
 import { DAILY_HARVEST, dayKey, questProgress } from "../core/economy.ts";
 import type { AppState } from "../core/state.ts";
 import { replay } from "./hugo.ts";

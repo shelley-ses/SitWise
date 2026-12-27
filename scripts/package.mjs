@@ -1,5 +1,4 @@
-// Zips dist/ for the judges: sitwise-<version>.zip, with a SitWise/ folder to load unpacked and a short how-to.
-// No dependencies: a zip is just deflated files plus an index, and Node ships both deflate and crc32.
+// Zips dist/ into sitwise-<version>.zip, with a SitWise/ folder to load unpacked and a short how-to.
 
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -25,7 +24,7 @@ files.push({
       "SitWise: a quiet desk companion that turns everyday posture into a living garden.",
       "",
       "1. Unzip this file.",
-      "2. Open chrome://extensions and turn on Developer mode (top right).",
+      "2. Open chrome://extensions (or edge://extensions in Edge) and turn on Developer mode (top right).",
       "3. Click Load unpacked and choose the SitWise folder.",
       "4. Click the SitWise icon in the toolbar (look under the puzzle piece) to open the side panel.",
       "",

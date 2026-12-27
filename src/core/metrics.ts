@@ -1,5 +1,3 @@
-// Pure posture math. No DOM, no Chrome APIs.
-
 import type { SlouchModel } from "./learn.ts";
 
 export interface Landmark {
@@ -13,7 +11,7 @@ export const LM = { nose: 0, leftEar: 7, rightEar: 8, leftShoulder: 11, rightSho
 
 /**
  * One frame's raw measurements, in camera space.
- * The optional fields were added after the first release. A baseline saved before then
+ * The optional fields were added later. A baseline saved before then
  * doesn't have them, and a frame where the ears are hidden can't measure them.
  * Any check whose input is missing is skipped.
  */
@@ -60,7 +58,6 @@ export interface Thresholds {
   fwdRatio: number; // head forward of the shoulders, in shoulder widths
 }
 
-// The three newer values are first guesses and need a live webcam test (see docs/phases.md, Phase 4).
 // While already drifting or slouching, rules are checked at HYSTERESIS × these values, so a slouch hovering right at
 // the line doesn't flicker back to "aligned" and restart the grace window.
 export const DEFAULT_THRESHOLDS: Thresholds = {

@@ -5,6 +5,3 @@ dist-web/
 public/mediapipe/
 public/models/
 .DS_Store
-
-# Local notes for Claude Code; not part of the project
-CLAUDE.md

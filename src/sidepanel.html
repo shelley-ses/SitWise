@@ -9,8 +9,8 @@
   <body>
     <div class="app">
       <header class="header">
-        <img class="logo" src="/icons/icon48.png" alt="" />
-        <h1>SitWise</h1>
+        <img class="logo" src="/icons/icon128.png" alt="" />
+        <h1 class="wordmark"><span class="sit">Sit</span><span class="wise">Wise</span></h1>
         <span class="spacer"></span>
         <div class="wallet">
           <span class="coin" title="Water Drops"><span class="i" data-icon="drop"></span><span id="drops">0</span></span>
@@ -31,10 +31,10 @@
         <button class="btn" id="demo-exit">Exit</button>
       </div>
 
-      <!-- TODAY -->
+      <!-- Today -->
       <section data-panel="home" class="panel stack">
         <div class="card cam-card" id="cam-card">
-          <!-- Camera off (and loading): one clear call to action -->
+          <!-- Camera off or loading -->
           <div class="cam-off" id="cam-off">
             <div class="sleepy-owl">
               <div class="face" id="sleepy-face"></div>
@@ -47,7 +47,7 @@
             <button class="link" id="demo-try">No webcam? Try Demo Mode</button>
           </div>
 
-          <!-- Camera on: a single status line; the video and numbers live behind it -->
+          <!-- Camera on -->
           <div class="strip" id="strip">
             <button class="strip-main" id="cam-more" aria-expanded="false" aria-controls="cam-details" title="Show camera">
               <span class="strip-dot" aria-hidden="true"></span>
@@ -73,8 +73,8 @@
 
               <div class="overlay" id="ov-permission" hidden>
                 <h3 class="row"><span class="i" data-icon="camera"></span> Chrome needs your OK first</h3>
-                <p class="muted" style="margin: 0">Side panels can't show the camera prompt, so I'll open a small setup tab. Allow the camera there, then come back. I'll start right away.</p>
-                <button class="btn go block" id="open-setup">Open setup tab</button>
+                <p class="muted" style="margin: 0">I opened a setup tab, because side panels can't show the camera prompt. Choose <strong>Allow while visiting the site</strong> there, and I'll start right away.</p>
+                <button class="btn go block" id="open-setup">Open it again</button>
               </div>
 
               <div class="overlay" id="ov-upright" hidden>
@@ -197,12 +197,15 @@
         </div>
       </section>
 
-      <!-- GARDEN -->
+      <!-- Garden -->
       <section data-panel="garden" hidden class="panel stack">
         <div class="card hero garden-scene-card" id="garden-scene-card">
           <div class="row between">
-            <div class="section-k">Your living garden</div>
-            <span class="muted" id="shelf-count">0 of 8</span>
+            <div><span class="section-k">My garden</span> <span class="muted" id="shelf-count">0 of 8</span></div>
+            <details class="menu sky-menu" id="sky-menu">
+              <summary aria-label="Change the sky"><span class="menu-now" id="sky-now"></span><span class="chev" aria-hidden="true"></span></summary>
+              <div class="menu-list" id="garden-skies"></div>
+            </details>
           </div>
           <div class="garden-diorama" id="garden-diorama" data-posture="idle" data-sky="morning">
             <div class="diorama-sky" id="diorama-sky" aria-hidden="true"></div>
@@ -211,13 +214,13 @@
             <div class="shelf" id="shelf"></div>
           </div>
           <div class="garden-foot">
-            <div class="muted" id="garden-caption">Sit comfy to earn Drops, then grow plants into your garden.</div>
-            <div class="row between garden-actions-row">
-              <div class="garden-life-pill" id="garden-life-next"></div>
-              <button class="btn primary mist-btn" id="mist-btn" hidden title="Shower your Living Garden: -1 Drop for +2 Acorns and +10 XP">
+            <div class="row between">
+              <div class="muted" id="garden-caption">Sit comfy to earn Drops, then grow plants into your garden.</div>
+              <button class="mist-btn" id="mist-btn" hidden title="Mist your garden: 1 Drop for +2 Acorns and +10 XP" aria-label="Mist your garden for 1 Drop">
                 <span class="i sm" data-icon="mist"></span>Mist · 1<span class="i sm" data-icon="drop"></span>
               </button>
             </div>
+            <div class="garden-life" id="garden-life-next"></div>
           </div>
         </div>
 
@@ -237,15 +240,14 @@
 
         <div class="card" id="garden-shop-card">
           <div class="row between">
-            <div class="section-k">Garden decor &amp; skies</div>
+            <div class="section-k">Garden decor</div>
             <span class="muted">Spend Acorns anytime</span>
           </div>
-          <div class="chips skies-row" id="garden-skies"></div>
           <div class="decor-grid" id="garden-decor"></div>
         </div>
       </section>
 
-      <!-- YOU: insights, badges, settings -->
+      <!-- You -->
       <section data-panel="you" hidden class="panel stack">
         <div class="card">
           <div class="section-k">Today at your desk</div>
@@ -267,7 +269,10 @@
 
         <div class="card">
           <div class="section-k">Ask Hugo</div>
-          <div class="chips asks" id="asks"></div>
+          <details class="menu ask-menu" id="ask-menu">
+            <summary><span class="menu-now" id="ask-now">Pick a question</span><span class="chev" aria-hidden="true"></span></summary>
+            <div class="menu-list" id="asks"></div>
+          </details>
           <div class="hugo answer" hidden>
             <img class="answer-face" src="/hugo/hugo.png" alt="" />
             <div class="bubble" id="answer" aria-live="polite"></div>

@@ -7,7 +7,7 @@ SitWise is a Chrome extension (Manifest V3), written in TypeScript and built wit
 | Chrome constraint | What we do |
 | --- | --- |
 | A popup closes when it loses focus, which would kill the camera | The UI lives in the **side panel** (`chrome.sidePanel`). Clicking the toolbar icon opens it. |
-| The camera permission prompt is unreliable inside a side panel | A one-time **setup page** (`setup.html`) opens in a normal tab and calls `getUserMedia`. Chrome then remembers the permission for the extension's origin, so the side panel and the offscreen engine can use the camera. |
+| The camera permission prompt is unreliable inside a side panel | A one-time **setup page** (`setup.html`) opens in a normal tab and calls `getUserMedia`. Pressing Start without permission opens it and asks right away. Chrome then remembers the permission for the extension's origin, so the side panel and the offscreen engine can use the camera. |
 | MV3 forbids remotely hosted code | MediaPipe WASM files and the `.task` model are **bundled** in `public/` and loaded with `chrome.runtime.getURL`. |
 | WASM needs extra CSP permission | `manifest.json` → `content_security_policy.extension_pages` includes `'wasm-unsafe-eval'`. |
 | MediaPipe has a built-in usage logger that POSTs to `odml.pa.googleapis.com` every 60 s, and no API turns it off | The CSP sets `connect-src 'self' blob: data:`, so Chrome itself blocks every outbound request from extension pages. This *enforces* the "zero uploads" promise. A console error about the blocked log request is expected and harmless. |
@@ -54,13 +54,20 @@ src/
   ui/streak-card.ts      Home: Buddy Streak (check-in, week dots)
   ui/garden-tab.ts       Garden: plants, unlock/select, Completed Shelf
   ui/you-tab.ts          You: numbers, Comfort Check-In, Ask Hugo, badges
+  ui/guide.ts            the in-panel guide dialog (first run, Settings → Replay guide)
+  ui/menu.ts             the dropdown used for skies and Ask Hugo
   ui/desk-reset.ts       the 30s Desk Reset dialog
   ui/demo-figure.ts      draws the simulated person in place of the camera picture
   ui/chime.ts            soft synthesised chime for good moments
+  web/                   the landing page (`npm run build:web` → dist-web/), with the real panel running in an iframe
+  web/privacy.html       the privacy page, linked from the landing page's footer
+  web/chrome-shim.ts     stands in for the worker and engine there: visitor's webcam or Demo Mode, nothing saved
+  web/demo.html          the panel page; its CSP blocks requests to other servers, like the extension's
 scripts/copy-assets.mjs  copies the MediaPipe WASM files and fetches the model at dev time (never at runtime)
 scripts/browser-check.mjs  end-to-end check in a real browser + screenshots (`npm run check:browser`)
-scripts/package.mjs      zips dist/ for the judges (`npm run package`)
+scripts/package.mjs      zips dist/ for sharing (`npm run package`)
 scripts/make-hugo.py     builds public/hugo/hugo.png and public/icons/* from art/hugo-source.png (dev time, needs Pillow)
+scripts/make-hugo-layers.py  splits art/hugo-chair.webp into src/web/hugo-*.webp, so Hugo can slouch on the landing page
 scripts/make-icons.mjs   legacy placeholder icons; only runs with --legacy
 art/hugo-source.png      Hugo's source art (1024 px)
 tests/                   node:test unit tests for the pure core (`npm test`, Node 24 runs .ts directly)
@@ -99,9 +106,10 @@ Load it in Chrome: `chrome://extensions` → Developer mode → **Load unpacked*
 ## Conventions
 
 - Keep the pure logic (`metrics`, `drift`, `economy`) free of DOM and Chrome APIs so it stays testable.
-- No network calls at runtime. Ever. (The CSP enforces it.)
+- No network calls at runtime (the CSP enforces it).
 - `erasableSyntaxOnly` is on, so Node can run the tests directly. No constructor parameter properties, enums or namespaces.
 - All user-facing text is gentle and non-medical.
 - **No emoji in the UI.** Use the icons in `ui/icons.ts`. Add new ones in the same style: 24×24 viewBox, `var(--ink)` stroke 1.8, fills only from the palette vars in `styles.css`.
-- Fonts are bundled from npm (`@fontsource-variable/nunito`). Never link Google Fonts, because the CSP blocks it.
+- The UI uses the system font (Segoe UI on Windows). Never link Google Fonts, because the CSP blocks it.
+- The palette is warm: brown ink and outlines, cream and paper backgrounds, clay and bark accents, green for actions. Same values in `styles.css` and `web/landing.css`. Shapes stay tidy: 1px borders, soft shadows. The wordmark is always deep green "Sit" + deep blue "Wise".
 - Animations live in `styles.css` and respect `prefers-reduced-motion`. One-shot effects (bubble pop, counter bump, stat flip, Hugo wiggle) restart through `replay()` in `ui/hugo.ts`.

@@ -1,5 +1,3 @@
-// Garden: your Living Garden sanctuary (diorama + Garden Life + Decor + Skies), Nursery, Mist, and Golden Re-blooms.
-
 import type { Status } from "../core/drift.ts";
 import {
   DECOR,
@@ -16,6 +14,7 @@ import {
 import { DECOR_IDS, PLANT_IDS, SKY_IDS, type AppState, type DecorId, type PlantId, type SkyId } from "../core/state.ts";
 import { replay } from "./hugo.ts";
 import { hydrateIcons, icon, type IconName } from "./icons.ts";
+import { mountMenu } from "./menu.ts";
 import { PLANT_ICON } from "./plant-card.ts";
 
 const SKY_ICON: Record<SkyId, IconName> = { morning: "sun", sunset: "sunset", starry: "moon" };
@@ -36,6 +35,7 @@ export function mountGardenTab(act: (a: GameAction) => void) {
     masteryCard: $("mastery-card"),
     masteryGrid: $("mastery-grid"),
     skies: $("garden-skies"),
+    skyNow: $("sky-now"),
     decor: $("garden-decor"),
   };
   let drawn = "";
@@ -56,9 +56,8 @@ export function mountGardenTab(act: (a: GameAction) => void) {
     act({ type: mode === "select" ? "select" : "rebloom", plant });
   });
 
-  els.skies.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-sky]");
-    if (!btn || !currentState) return;
+  mountMenu($("sky-menu") as HTMLDetailsElement, (btn) => {
+    if (!currentState) return;
     const sky = btn.dataset.sky as SkyId;
     const owned = currentState.unlockedSkies.includes(sky);
     act(owned ? { type: "sky:select", sky } : { type: "sky:buy", sky });
@@ -69,7 +68,6 @@ export function mountGardenTab(act: (a: GameAction) => void) {
     if (btn) act({ type: "decor:buy", item: btn.dataset.decor as DecorId });
   });
 
-  // Tap any plant in the Living Garden to make it bounce and show its story.
   els.shelf.addEventListener("click", (e) => {
     const spot = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-garden-plant]");
     if (!spot || !currentState) return;
@@ -135,7 +133,6 @@ export function mountGardenTab(act: (a: GameAction) => void) {
       <span class="sky-drizzle" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     `;
 
-    // Garden Life visitors + bought Decor rendered live inside the diorama!
     const life: string[] = [];
     if (doneCount >= 1) life.push(`<span class="visitor butterfly">${icon("butterfly")}</span>`);
     if (doneCount >= 2) life.push(`<span class="visitor clover-row"><i></i><i></i><i></i></span>`);
@@ -148,7 +145,6 @@ export function mountGardenTab(act: (a: GameAction) => void) {
     if (s.decor.includes("cat")) life.push(`<span class="decor-prop p-cat">${icon("cat")}</span>`);
     els.life.innerHTML = life.join("");
 
-    // Tiered windowsill slots for all 8 plants
     const slots = PLANT_IDS.map((id) => {
       const p = s.plants[id];
       const info = PLANTS[id];
@@ -239,12 +235,13 @@ export function mountGardenTab(act: (a: GameAction) => void) {
       const owned = s.unlockedSkies.includes(sky);
       const active = s.gardenSky === sky;
       const canBuy = !owned && s.acorns >= info.cost;
-      const label = active ? `${info.name} ✓` : owned ? info.name : `${info.name} · ${info.cost}`;
-      return `<button class="chip sky-chip${canBuy ? " ready" : ""}" data-sky="${sky}" aria-pressed="${active}" ${!owned && !canBuy ? "disabled" : ""} title="${info.note}">
-        <span class="i sm" data-icon="${SKY_ICON[sky]}"></span>${label}${owned ? "" : ` <span class="i sm" data-icon="acorn"></span>`}
+      const tail = active ? `<span class="i sm" data-icon="check"></span>` : owned ? "" : `${info.cost} <span class="i sm" data-icon="acorn"></span>`;
+      return `<button class="menu-item" data-sky="${sky}" aria-pressed="${active}" ${!owned && !canBuy ? "disabled" : ""} title="${info.note}">
+        <span class="i sm" data-icon="${SKY_ICON[sky]}"></span>${owned ? "" : "Unlock "}${info.name}<span class="menu-tail">${tail}</span>
       </button>`;
     }).join("");
     hydrateIcons(els.skies);
+    els.skyNow.innerHTML = `<span class="i sm">${icon(SKY_ICON[s.gardenSky])}</span>${SKIES[s.gardenSky].name}`;
 
     els.decor.innerHTML = DECOR_IDS.map((item) => {
       const info = DECOR[item];

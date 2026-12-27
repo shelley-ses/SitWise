@@ -196,7 +196,7 @@ test("economy: Daily Quests pay once per day and unlock Daily Harvest when all 3
   q = syncQuests(s, day);
   assert.ok(q.events.some((e) => e.type === "quest-done" && e.quest === "water"));
 
-  // Finish a sprint -> completes 'focus' AND triggers Daily Harvest!
+  // Finish a sprint -> completes 'focus' and triggers Daily Harvest
   s = act(q.state, { type: "sprint:start" }, NOW, day).state;
   s = settleSprint(s, NOW + 15 * 60_000).state;
   const final = syncQuests(s, day);

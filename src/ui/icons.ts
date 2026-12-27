@@ -1,4 +1,3 @@
-// SitWise icon set: hand-drawn-style SVGs with ink outlines and palette fills (CSS variables).
 // Use in HTML as <span class="i" data-icon="drop"></span>, then call hydrateIcons(); or in TS with icon("drop").
 
 const S = `stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"`;
@@ -7,7 +6,7 @@ const S = `stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" stroke-
 const pot = `<path d="M7.5 16.5h9l-1.2 5h-6.6z" fill="var(--clay)" ${S}/><path d="M6.8 15h10.4v2H6.8z" fill="var(--bark)" ${S}/>`;
 
 const ICONS = {
-  // ---- currencies & header ----
+  // currencies & header
   drop: `<path d="M12 3.2C12 3.2 5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0C18.5 10.6 12 3.2 12 3.2z" fill="var(--sky-deep)" ${S}/><path d="M9.2 15.2a2.8 2.8 0 0 0 2.4 2.7" fill="none" stroke="var(--paper)" stroke-width="1.8" stroke-linecap="round"/>`,
   acorn: `<path d="M12.5 4.6l1.3-2" ${S} fill="none"/><path d="M6.8 11.2h10.4c0 5.2-2.6 8.8-5.2 10-2.6-1.2-5.2-4.8-5.2-10z" fill="var(--clay)" ${S}/><path d="M4.8 11.4c0-4 3.2-6.6 7.2-6.6s7.2 2.6 7.2 6.6z" fill="var(--bark)" ${S}/><path d="M8.5 8.4h1.2M12 7.6h1.2M15 8.6h.8" stroke="var(--paper)" stroke-width="1.4" stroke-linecap="round" opacity=".6"/>`,
   lock: `<path d="M8.2 11V8.2a3.8 3.8 0 0 1 7.6 0V11" fill="none" ${S}/><rect x="5.2" y="10.6" width="13.6" height="10.2" rx="3" fill="var(--sun)" ${S}/><circle cx="12" cy="15.2" r="1.3" fill="var(--ink)"/><path d="M12 15.8v1.8" ${S}/>`,
@@ -16,7 +15,7 @@ const ICONS = {
   can: `<path d="M4.4 10.2h10.2v8.4a2.2 2.2 0 0 1-2.2 2.2H6.6a2.2 2.2 0 0 1-2.2-2.2z" fill="var(--sky-deep)" ${S}/><path d="M14.6 13.2l4.8-4.6 1.6 1.5-6.4 5.8" fill="var(--sky-deep)" ${S}/><path d="M6.8 10.2V8.6a2.7 2.7 0 0 1 5.4 0v1.6" fill="none" ${S}/><path d="M7 14.2h5" stroke="var(--paper)" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`,
   check: `<circle cx="12" cy="12" r="9" fill="var(--green)" ${S}/><path d="M8 12.4l2.8 2.8L16.2 9.6" fill="none" ${S} stroke-width="2.2"/>`,
 
-  // ---- tabs ----
+  // tabs
   home: `<path d="M3.8 11.2L12 4l8.2 7.2" fill="none" ${S}/><path d="M5.8 9.8V20h12.4V9.8L12 4.6z" fill="var(--peach)" ${S}/><path d="M10 20v-5.2a2 2 0 0 1 4 0V20z" fill="var(--green)" ${S}/>`,
   leaf: `<path d="M4.5 19.5C4.5 10.5 10 4.5 19.8 4.2c-.3 9.8-6.3 15.3-15.3 15.3z" fill="var(--green)" ${S}/><path d="M4.5 19.5l9.5-9.5M9.2 14.8V11M9.2 14.8H13" fill="none" ${S}/>`,
   medal: `<path d="M7.5 2.8l3.2 7M16.5 2.8l-3.2 7" fill="none" ${S}/><path d="M6.2 2.8h3l2.8 6.3-2.6 1.4zM17.8 2.8h-3L12 9.1l2.6 1.4z" fill="var(--rose)" ${S}/><circle cx="12" cy="15.2" r="5.8" fill="var(--sun)" ${S}/><path d="M12 12.3l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z" fill="var(--paper)" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round"/>`,
@@ -28,7 +27,7 @@ const ICONS = {
     })
     .join("")}</g><circle cx="12" cy="12" r="6.6" fill="var(--lav)" ${S}/><circle cx="12" cy="12" r="2.4" fill="var(--paper)" ${S}/>`,
 
-  // ---- controls ----
+  // controls
   play: `<path d="M8 5.2l11 6.8-11 6.8z" fill="var(--green)" ${S}/>`,
   stop: `<rect x="6" y="6" width="12" height="12" rx="2.5" fill="var(--rose-deep)" ${S}/>`,
   target: `<circle cx="12" cy="12" r="9" fill="var(--paper)" ${S}/><circle cx="12" cy="12" r="5.6" fill="var(--rose)" ${S}/><circle cx="12" cy="12" r="2.2" fill="var(--rose-deep)" ${S}/>`,
@@ -38,7 +37,7 @@ const ICONS = {
   reset: `<circle cx="12" cy="12" r="9.6" fill="var(--peach)" ${S}/><path d="M16.6 12a4.6 4.6 0 1 1-1.4-3.3" fill="none" ${S} stroke-width="2"/><path d="M15.8 5.6v3.4h-3.4" fill="none" ${S} stroke-width="2"/>`,
   help: `<circle cx="12" cy="12" r="9.2" fill="var(--paper)" ${S}/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6" fill="none" ${S} stroke-width="2"/><circle cx="12" cy="17" r="1.1" fill="var(--ink)"/>`,
 
-  // ---- Hugo & friends ----
+  // Hugo & friends
   owl: `<rect x="3" y="3.5" width="18" height="17" rx="5.5" fill="var(--hugo)" ${S}/><circle cx="8.8" cy="10.6" r="3.2" fill="var(--paper)" ${S}/><circle cx="15.2" cy="10.6" r="3.2" fill="var(--paper)" ${S}/><circle cx="8.8" cy="10.6" r="1.3" fill="var(--ink)"/><circle cx="15.2" cy="10.6" r="1.3" fill="var(--ink)"/><path d="M10.8 14.6h2.4L12 16.8z" fill="var(--sun)" stroke="var(--ink)" stroke-width="1.2" stroke-linejoin="round"/>`,
   chat: `<path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-9l-4.5 3.5V17H4a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 4 5.5z" fill="var(--paper)" ${S}/><circle cx="8" cy="11.2" r="1.1" fill="var(--ink)"/><circle cx="12" cy="11.2" r="1.1" fill="var(--ink)"/><circle cx="16" cy="11.2" r="1.1" fill="var(--ink)"/>`,
   sparkle: `<path d="M12 2.8l2 7.2 7.2 2-7.2 2-2 7.2-2-7.2-7.2-2 7.2-2z" fill="var(--sun)" ${S}/>`,
@@ -56,12 +55,12 @@ const ICONS = {
   wave: `<circle cx="12" cy="12" r="9.2" fill="var(--mint)" ${S}/><path d="M5.6 10.4c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.4-1.2 3.2-.4M5.6 14.4c1.6-1.6 3.2-1.6 4.8 0s3.2 1.6 4.8 0 2.4-1.2 3.2-.4" fill="none" stroke="var(--green-deep)" stroke-width="1.8" stroke-linecap="round"/>`,
   shield: `<path d="M12 3l7.5 3v5.6c0 4.6-3.2 8.2-7.5 9.4-4.3-1.2-7.5-4.8-7.5-9.4V6z" fill="var(--mint)" ${S}/><path d="M8.6 12.2l2.4 2.4 4.4-4.6" fill="none" ${S} stroke-width="2"/>`,
 
-  // ---- comfort check-in ----
+  // comfort check-in
   great: `<circle cx="12" cy="12" r="9.2" fill="var(--mint-deep)" ${S}/><path d="M8 9.6v.8M16 9.6v.8" fill="none" ${S} stroke-width="2.2"/><path d="M7.6 13.4a4.6 4.6 0 0 0 8.8 0z" fill="var(--paper)" ${S}/>`,
   okay: `<circle cx="12" cy="12" r="9.2" fill="var(--sun)" ${S}/><path d="M8 9.6v.8M16 9.6v.8" fill="none" ${S} stroke-width="2.2"/><path d="M8.4 15h7.2" fill="none" ${S}/>`,
   tense: `<circle cx="12" cy="12" r="9.2" fill="var(--rose)" ${S}/><path d="M7 9l2.4 1.2L7 11.4M17 9l-2.4 1.2 2.4 1.2" fill="none" ${S}/><path d="M7.6 15.8l1.5-1.4 1.5 1.4 1.4-1.4 1.4 1.4 1.5-1.4 1.5 1.4" fill="none" ${S}/>`,
 
-  // ---- plants (each in the same clay pot) ----
+  // plants (each in the same clay pot)
   sprout: `<path d="M12 15V9.5" fill="none" ${S}/><path d="M12 11c-3.4 0-5.6-2.2-5.6-5.4 3.4 0 5.6 2.2 5.6 5.4z" fill="var(--green)" ${S}/><path d="M12 9.6c0-3 2-5 5.2-5 0 3-2 5-5.2 5z" fill="var(--mint-deep)" ${S}/>${pot}`,
   succulent: `<path d="M12 15c-1.6-2.8-1.6-6.2 0-9 1.6 2.8 1.6 6.2 0 9z" fill="var(--green)" ${S}/><path d="M11.4 15c-3.2-.6-5.2-3-5.4-6.2 3 .4 5.2 3 5.4 6.2zM12.6 15c3.2-.6 5.2-3 5.4-6.2-3 .4-5.2 3-5.4 6.2z" fill="var(--mint-deep)" ${S}/>${pot}`,
   lavender: `<path d="M9 15l.6-8M12 15V5M15 15l-.6-8" fill="none" ${S}/>${[

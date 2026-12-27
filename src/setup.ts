@@ -13,21 +13,23 @@ function show(text: string, kind: "ok" | "err" | "" = "") {
   status.className = `status-line ${kind}`;
 }
 
-async function refresh() {
+async function refresh(): Promise<boolean> {
   try {
     const p = await navigator.permissions.query({ name: "camera" as PermissionName });
     if (p.state === "granted") {
-      show("Camera allowed. You can close this tab and open the SitWise side panel.", "ok");
+      show("Camera allowed. Head back to the SitWise side panel. You can close this tab.", "ok");
       btn.innerHTML = `<span class="i sm">${icon("check")}</span>Camera allowed`;
       btn.disabled = true;
+      return true;
     }
   } catch {
     /* permissions API unavailable; the button still works */
   }
+  return false;
 }
 
-btn.addEventListener("click", async () => {
-  show("Waiting for Chrome's permission prompt…");
+async function ask() {
+  show("Choose \"Allow while visiting the site\" in Chrome's prompt.");
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true });
     stream.getTracks().forEach((t) => t.stop()); // we only needed the permission
@@ -42,7 +44,11 @@ btn.addEventListener("click", async () => {
       show(`Couldn't start the camera (${name}).`, "err");
     }
   }
-});
+}
 
-refresh();
+btn.addEventListener("click", () => void ask());
+
+void refresh().then((granted) => {
+  if (!granted && location.search === "?ask") void ask(); // opened by pressing Start in the side panel
+});
 

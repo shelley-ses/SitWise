@@ -1,5 +1,3 @@
-// Hugo the owl: his portrait (which moves with his mood), and a speech bubble that doesn't nag.
-
 import type { Reason } from "../core/metrics.ts";
 import { BADGES } from "../core/badges.ts";
 import { CHECKIN_ACORNS, DECOR, masteryLabel, PLANTS, QUESTS, SKIES, type DenyReason, type GameEvent } from "../core/economy.ts";
@@ -15,6 +13,7 @@ export function faceHtml(_mood?: Mood): string {
 
 export const LINES = {
   idle: "Hoo! Start the camera and I'll keep you company.",
+  firstRun: "Hoo! Let's calibrate first, so I know what comfy looks like for you.",
   loading: "Waking up my owl eyes… (the first load takes a few seconds)",
   noPose: "I can't quite see your shoulders. Is the camera at eye level?",
   needBaseline: "Get comfy, then open the camera and tap Calibrate so I learn your normal.",

@@ -1,4 +1,4 @@
-// The 30s Desk Reset: a short guided stretch. The worker times it too, so the reward needs the full 30 seconds.
+// The worker times the reset too, so the reward needs the full 30 seconds.
 
 import { RESET_MS, type GameAction } from "../core/economy.ts";
 import { replay } from "./hugo.ts";
