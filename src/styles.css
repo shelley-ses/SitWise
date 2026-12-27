@@ -690,6 +690,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--sun); outli
 .guide-dialog::backdrop { background: rgba(59, 47, 40, 0.45); }
 .guide-step { min-height: 236px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .guide-step.pop { animation: rise 0.35s var(--ease-out); }
+.guide-hugo { width: 72px; height: 72px; object-fit: contain; }
 .guide-step h2 { font-size: 18px; text-align: center; }
 .guide-step .checklist { align-self: stretch; gap: 8px; font-size: 13.5px; }
 .guide-dots { display: flex; justify-content: center; gap: 6px; }
