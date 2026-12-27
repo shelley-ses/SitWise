@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SitWise</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <img class="logo" src="/icons/icon48.png" alt="" />
+        <h1>SitWise</h1>
+        <span class="spacer"></span>
+        <div class="wallet">
+          <span class="coin" title="Water Drops"><span class="i" data-icon="drop"></span><span id="drops">0</span></span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="coin" title="Acorns"><span class="i" data-icon="acorn"></span><span id="acorns">0</span></span>
+        </div>
+        <button class="icon-btn" id="settings-btn" title="Settings" aria-label="Settings"><span class="i" data-icon="gear"></span></button>
+      </header>
+
+      <nav class="tabs" role="tablist" id="tabs" aria-label="Sections">
+        <button class="tab" role="tab" data-tab="home" aria-selected="true">Today</button>
+        <button class="tab" role="tab" data-tab="garden" aria-selected="false">Garden<span class="tab-dot" id="garden-dot" hidden title="New plant ready to unlock"></span></button>
+        <button class="tab" role="tab" data-tab="you" aria-selected="false">You</button>
+      </nav>
+
+      <div class="demo-bar" id="demo-bar" hidden>
+        <span><b>Demo Mode.</b> Simulated posture, 6× faster. Your own garden is safe.</span>
+        <button class="btn" id="demo-exit">Exit</button>
+      </div>
+
+      <!-- TODAY -->
+      <section data-panel="home" class="panel stack">
+        <div class="card cam-card" id="cam-card">
+          <!-- Camera off (and loading): one clear call to action -->
+          <div class="cam-off" id="cam-off">
+            <div class="sleepy-owl">
+              <div class="face" id="sleepy-face"></div>
+              <div class="zzz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></div>
+            </div>
+            <h2 id="ph-title">Hugo's napping</h2>
+            <p class="muted" id="ph-sub">Start the camera and your plant grows while you sit comfy. Video never leaves this computer.</p>
+            <div class="spinner" aria-hidden="true"></div>
+            <button class="btn go block big" id="cam-toggle"><span class="i sm" data-icon="play"></span><span id="cam-toggle-text">Start camera</span></button>
+            <button class="link" id="demo-try">No webcam? Try Demo Mode</button>
+          </div>
+
+          <!-- Camera on: a single status line; the video and numbers live behind it -->
+          <div class="strip" id="strip">
+            <button class="strip-main" id="cam-more" aria-expanded="false" aria-controls="cam-details" title="Show camera">
+              <span class="strip-dot" aria-hidden="true"></span>
+              <span class="strip-text">
+                <span class="strip-title" id="strip-title">Looking for you…</span>
+                <span class="strip-sub" id="strip-sub">Tap to see the camera</span>
+              </span>
+              <span class="chev" aria-hidden="true"></span>
+            </button>
+            <button class="icon-btn soft" id="cam-stop" title="Stop camera" aria-label="Stop camera"><span class="i sm" data-icon="stop"></span></button>
+          </div>
+          <div class="grace-wrap" id="grace-bar">
+            <div>
+              <div class="grace" aria-hidden="true"><div id="grace-fill"></div></div>
+              <div class="grace-label" id="grace-label"></div>
+            </div>
+          </div>
+
+          <div class="cam-details" id="cam-details" hidden>
+            <div class="stage mirror" id="stage">
+              <video id="video" playsinline muted></video>
+              <canvas id="overlay"></canvas>
+
+              <div class="overlay" id="ov-permission" hidden>
+                <h3 class="row"><span class="i" data-icon="camera"></span> Chrome needs your OK first</h3>
+                <p class="muted" style="margin: 0">Side panels can't show the camera prompt, so I'll open a small setup tab. Allow the camera there, then come back. I'll start right away.</p>
+                <button class="btn go block" id="open-setup">Open setup tab</button>
+              </div>
+
+              <div class="overlay" id="ov-upright" hidden>
+                <h3 class="row"><span class="i" data-icon="sprout"></span> Let's find your comfy upright</h3>
+                <ul class="checklist">
+                  <li>Sit back so the chair holds you.</li>
+                  <li>Let your shoulders drop and soften.</li>
+                  <li>Eyes level with the top third of the screen.</li>
+                  <li>Natural, not stiff. This is <em>your</em> normal.</li>
+                </ul>
+                <button class="btn go block" id="start-scan">I'm comfy, scan me (2s)</button>
+              </div>
+
+              <div class="overlay" id="ov-teach" hidden>
+                <h3 class="row"><span class="i" data-icon="owl"></span> Now teach me your slouch</h3>
+                <ul class="checklist">
+                  <li>Slouch the way you really do when tired.</li>
+                  <li>Slide down, round your back or push your head forward.</li>
+                  <li>Hold it 3 seconds. It stays on this computer.</li>
+                </ul>
+                <div class="row" style="gap: 6px">
+                  <button class="btn go" id="start-teach" style="flex: 1">Record my slouch (3s)</button>
+                  <button class="btn" id="skip-teach">Skip</button>
+                </div>
+              </div>
+
+              <div class="overlay scan" id="ov-scan" hidden>
+                <div class="scan-line" aria-hidden="true"></div>
+                <h3 id="scan-title">Hold still and breathe normally…</h3>
+                <div class="ring">
+                  <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="40" /><circle class="prog" cx="50" cy="50" r="40" /></svg>
+                  <div class="count" id="scan-count">2</div>
+                </div>
+              </div>
+            </div>
+            <div class="demo-poses" id="demo-poses" hidden>
+              <div class="chips" role="group" aria-label="Pose the simulated person">
+                <button class="chip" data-pose="auto" aria-pressed="true">Auto</button>
+                <button class="chip" data-pose="upright" aria-pressed="false">Sit upright</button>
+                <button class="chip" data-pose="lean" aria-pressed="false">Brief lean</button>
+                <button class="chip" data-pose="slouch" aria-pressed="false">Slouch</button>
+              </div>
+            </div>
+            <p class="muted readout" id="st-detail" aria-live="off"></p>
+            <button class="btn block" id="calibrate" disabled><span class="i sm" data-icon="target"></span>Calibrate</button>
+          </div>
+          <div class="notice" id="cam-notice" hidden></div>
+        </div>
+
+        <section class="card hero plant-card" id="plant-card">
+          <div class="hugo">
+            <button class="hugo-face" id="hugo-face" title="Tap Hugo for a tip" aria-label="Hugo. Tap for a tip"></button>
+            <div class="bubble" id="hugo-bubble">
+              <div class="msg" id="hugo-msg" aria-live="polite">Hoo! Start the camera and I'll keep you company.</div>
+            </div>
+          </div>
+          <div class="plant-stage" id="plant-stage" data-posture="idle">
+            <span class="crown" id="plant-crown" hidden><span class="i" data-icon="crown"></span></span>
+            <span class="flow-pill" id="flow-pill" hidden><span class="i sm" data-icon="sun"></span><span id="flow-text"></span></span>
+            <div class="plant-art" id="plant-art"></div>
+            <div class="rain" id="plant-rain" aria-hidden="true"></div>
+            <div class="bloom-burst" id="bloom-burst" aria-hidden="true"></div>
+            <div class="plant-mood" id="plant-mood"></div>
+          </div>
+          <div class="plant-head">
+            <h2 id="plant-name">Sunny Sprout</h2>
+            <span class="muted" id="plant-meta"><span id="level">Lv. 1</span> · <span id="plant-stage-name">Seedling</span> · <span id="growth-pct">0%</span></span>
+          </div>
+          <div class="growth" aria-hidden="true"><div id="growth-fill"></div></div>
+          <div class="plant-actions">
+            <button class="btn go" id="water"><span class="i sm" data-icon="can"></span>Water<span class="cost">· 1 Drop</span></button>
+            <span class="muted" id="jar-label">Sit comfy to fill your next Drop</span>
+          </div>
+          <button class="btn warm block" id="next-plant-btn" hidden></button>
+        </section>
+
+        <div class="tiles">
+          <section class="card tile sprint-card" id="sprint-card">
+            <div class="tile-head">
+              <span class="tile-k">Focus · <span id="sprint-label">Work</span></span>
+              <span class="tile-btns">
+                <button class="mini" id="sprint-custom" title="Customize sprint" aria-label="Customize sprint" aria-expanded="false" aria-controls="sprint-form"><span class="i sm" data-icon="gear"></span></button>
+                <button class="mini dark" id="sprint-start" title="Start sprint" aria-label="Start sprint"><span class="i sm" data-icon="play"></span></button>
+                <button class="mini dark" id="sprint-reset" title="Reset sprint" aria-label="Reset sprint" hidden><span class="i sm" data-icon="reset"></span></button>
+              </span>
+            </div>
+            <div class="tile-big" id="sprint-time">15:00</div>
+            <div class="tile-bar" aria-hidden="true"><div id="sprint-fill"></div></div>
+          </section>
+
+          <section class="card tile streak-card" id="streak-card">
+            <div class="tile-k">Buddy streak</div>
+            <div class="tile-big"><span id="streak-count">0</span> <span class="unit" id="streak-unit">days</span></div>
+            <div class="week" id="streak-week" aria-label="This week's check-ins"></div>
+          </section>
+
+          <div class="card sprint-form" id="sprint-form" hidden>
+            <div class="chips" id="sprint-presets"></div>
+            <label class="field"><span class="muted">Label</span><input type="text" id="sprint-name" maxlength="24" placeholder="Your own label" /></label>
+            <div class="range-row">
+              <div class="row between"><span class="label">Length</span><span class="big-num"><span id="sprint-min-val">15</span> min</span></div>
+              <input type="range" class="range" id="sprint-min" min="1" max="120" step="1" />
+            </div>
+            <p class="muted sprint-last" id="sprint-last"></p>
+            <button class="btn go block" id="sprint-save">Save</button>
+          </div>
+        </div>
+
+        <section class="card quests-card" id="quests-card">
+          <div class="row between">
+            <span class="section-k">Today's goals</span>
+            <span class="harvest-pill" id="quests-harvest">Harvest +15 <span class="i sm" data-icon="acorn"></span></span>
+          </div>
+          <div class="quests-list" id="quests-list"></div>
+        </section>
+
+        <div class="daily">
+          <button class="btn block checkin" id="checkin"><span class="i sm" data-icon="owl"></span>Check in</button>
+          <button class="btn block checkin" id="desk-reset" title="A short guided stretch: +1 Drop, +5 Acorns"><span class="i sm" data-icon="reset"></span>30s Desk Reset</button>
+        </div>
+      </section>
+
+      <!-- GARDEN -->
+      <section data-panel="garden" hidden class="panel stack">
+        <div class="card hero garden-scene-card" id="garden-scene-card">
+          <div class="row between">
+            <div class="section-k">Your living garden</div>
+            <span class="muted" id="shelf-count">0 of 8</span>
+          </div>
+          <div class="garden-diorama" id="garden-diorama" data-posture="idle" data-sky="morning">
+            <div class="diorama-sky" id="diorama-sky" aria-hidden="true"></div>
+            <div class="diorama-life" id="diorama-life" aria-hidden="true"></div>
+            <div class="diorama-mist" id="diorama-mist" aria-hidden="true"></div>
+            <div class="shelf" id="shelf"></div>
+          </div>
+          <div class="garden-foot">
+            <div class="muted" id="garden-caption">Sit comfy to earn Drops, then grow plants into your garden.</div>
+            <div class="row between garden-actions-row">
+              <div class="garden-life-pill" id="garden-life-next"></div>
+              <button class="btn primary mist-btn" id="mist-btn" hidden title="Shower your Living Garden: -1 Drop for +2 Acorns and +10 XP">
+                <span class="i sm" data-icon="mist"></span>Mist · 1<span class="i sm" data-icon="drop"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="garden-guide muted" id="garden-guide">
+          <b>How to earn:</b> Sit comfy for <span class="i sm" data-icon="drop"></span> &amp; Flow <span class="i sm" data-icon="acorn"></span> · Water to 100% to bloom · Quests &amp; Sprints boost your <span class="i sm" data-icon="acorn"></span>
+        </div>
+
+        <div class="garden-grid" id="garden-grid" role="list" aria-label="Plants"></div>
+
+        <div class="card" id="mastery-card" hidden>
+          <div class="row between">
+            <div class="section-k">Golden re-blooms</div>
+            <span class="muted">Keep growing for bonus Acorns</span>
+          </div>
+          <div class="mastery-grid" id="mastery-grid"></div>
+        </div>
+
+        <div class="card" id="garden-shop-card">
+          <div class="row between">
+            <div class="section-k">Garden decor &amp; skies</div>
+            <span class="muted">Spend Acorns anytime</span>
+          </div>
+          <div class="chips skies-row" id="garden-skies"></div>
+          <div class="decor-grid" id="garden-decor"></div>
+        </div>
+      </section>
+
+      <!-- YOU: insights, badges, settings -->
+      <section data-panel="you" hidden class="panel stack">
+        <div class="card">
+          <div class="section-k">Today at your desk</div>
+          <div class="numbers">
+            <div><div class="n good" id="in-aligned">–</div><div class="muted">aligned</div></div>
+            <div><div class="n" id="in-filtered">0</div><div class="muted" title="Brief leans Hugo politely ignored">leans ignored</div></div>
+            <div><div class="n" id="in-focus">0m</div><div class="muted">focused</div></div>
+          </div>
+          <p class="muted total" id="in-total"></p>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <div class="section-k">How does your body feel?</div>
+            <span class="muted" id="feel-last"></span>
+          </div>
+          <div class="feels" id="feels"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-k">Ask Hugo</div>
+          <div class="chips asks" id="asks"></div>
+          <div class="hugo answer" hidden>
+            <img class="answer-face" src="/hugo/hugo.png" alt="" />
+            <div class="bubble" id="answer" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row between">
+            <div class="section-k">Badges</div>
+            <span class="muted" id="badge-count"></span>
+          </div>
+          <div class="badge-grid" id="badge-grid"></div>
+          <p class="muted badge-detail" id="badge-detail" aria-live="polite"></p>
+        </div>
+
+        <div class="card settings" id="settings">
+          <div class="section-k">Settings</div>
+          <div class="range-row">
+            <div class="row between">
+              <span><span class="label">Grace period</span><span class="hint">Brief leans shorter than this are ignored</span></span>
+              <span class="big-num"><span id="grace-val">5</span>s</span>
+            </div>
+            <input type="range" class="range" id="grace" min="1" max="15" step="1" aria-label="Grace period in seconds" />
+          </div>
+
+          <details class="group">
+            <summary><span class="label">Hugo's nudges</span><span class="sum" id="nudge-sum"></span></summary>
+            <label class="setting">
+              <span><span class="label">On web pages</span><span class="hint">A small bubble on the page you're reading when you slouch</span></span>
+              <span class="switch"><input type="checkbox" id="page-nudges" /><span class="track"></span><span class="knob"></span></span>
+            </label>
+            <label class="setting">
+              <span><span class="label">Notifications</span><span class="hint">A quiet pop-up from Hugo, in Chrome or any other app</span></span>
+              <span class="switch"><input type="checkbox" id="os-nudges" /><span class="track"></span><span class="knob"></span></span>
+            </label>
+            <div class="note-test">
+              <button class="btn" id="note-test">Send a test</button>
+              <p class="hint" id="note-help" aria-live="polite" hidden>Nothing popped up? Your computer is blocking Chrome's notifications. On Windows: Settings, System, Notifications. Turn on Google Chrome, and turn off Do not disturb. On a Mac: System Settings, Notifications, Google Chrome.</p>
+            </div>
+          </details>
+
+          <details class="group">
+            <summary><span class="label">Camera</span><span class="sum" id="cam-sum"></span></summary>
+            <label class="setting">
+              <span><span class="label">Mirror camera</span><span class="hint">Shows you like a mirror would</span></span>
+              <span class="switch"><input type="checkbox" id="mirror" /><span class="track"></span><span class="knob"></span></span>
+            </label>
+            <label class="setting">
+              <span><span class="label">Show landmarks</span><span class="hint">Dots on nose, ears and shoulders</span></span>
+              <span class="switch"><input type="checkbox" id="landmarks" /><span class="track"></span><span class="knob"></span></span>
+            </label>
+            <p class="hint tip"><span class="i sm" data-icon="camera"></span> Camera at eye level, about an arm's length away, with both shoulders in view. Keep it fixed. If you move it, calibrate again.</p>
+          </details>
+
+          <label class="setting line">
+            <span><span class="label">Chimes</span><span class="hint">A soft sound for good moments, while this panel is open</span></span>
+            <span class="switch"><input type="checkbox" id="chimes" /><span class="track"></span><span class="knob"></span></span>
+          </label>
+          <label class="setting line">
+            <span><span class="label">Demo Mode</span><span class="hint">Simulated posture in a separate garden. No webcam needed</span></span>
+            <span class="switch"><input type="checkbox" id="demo-mode" /><span class="track"></span><span class="knob"></span></span>
+          </label>
+
+          <div class="row settings-actions">
+            <button class="btn" id="replay-guide"><span class="i sm" data-icon="book"></span>Replay guide</button>
+            <button class="btn" id="reset-data"><span class="i sm" data-icon="reset"></span>Reset data</button>
+          </div>
+        </div>
+
+        <p class="fineprint">
+          <span class="i sm" data-icon="shield"></span> Pose detection runs 100% on this device. No video is recorded or uploaded.
+          SitWise supports everyday desk awareness. It is not a medical device and does not give medical advice.
+        </p>
+      </section>
+    </div>
+    <dialog class="reset-dialog" id="reset-dialog" aria-labelledby="reset-title">
+      <h2 id="reset-title">30s Desk Reset</h2>
+      <div class="ring">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="40" /><circle class="prog" cx="50" cy="50" r="40" /></svg>
+        <div class="count" id="reset-count">30</div>
+      </div>
+      <p class="reset-step" id="reset-step" aria-live="polite"></p>
+      <p class="muted">Only as far as feels nice.</p>
+      <button class="btn" id="reset-stop">Stop</button>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" hidden><img src="/hugo/hugo.png" alt="" /><span id="toast-text"></span></div>
+    <script type="module" src="./sidepanel.ts"></script>
+  </body>
+</html>
