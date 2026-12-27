@@ -92,14 +92,14 @@ main:focus, main > section:focus { outline: none; }
 
 /* Hero */
 .hero {
-  --hugo: clamp(130px, calc(100svh - 390px), 420px); /* whatever height the text and the slider leave */
+  --hugo: clamp(130px, calc(100svh - 420px), 360px); /* whatever height the text and the slider leave */
   position: relative; isolation: isolate; overflow: hidden; text-align: center;
   display: flex; flex-direction: column;
   background: linear-gradient(180deg, var(--cream) 0%, #fdeedd 100%);
 }
 .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: var(--slouch); background: linear-gradient(180deg, #dccfbe 0%, #e6d8c6 100%); }
-.hero-copy { padding-top: clamp(14px, 4svh, 56px); }
-.hero h1 { font-size: clamp(38px, 5.4vw, 66px); letter-spacing: -0.035em; }
+.hero-copy { padding-top: clamp(20px, 7.5svh, 88px); }
+.hero h1 { font-size: clamp(36px, 4.4vw, 56px); letter-spacing: -0.035em; }
 .lead { font-size: clamp(17px, 1.5vw, 19px); max-width: 66ch; margin: 14px auto 22px; text-wrap: balance; }
 .hero .lead { margin: clamp(8px, 1.6svh, 14px) auto clamp(12px, 2.4svh, 22px); }
 
